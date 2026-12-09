@@ -54,7 +54,7 @@ int main(int argc, char *argv[])
     app.setWindowIcon(QIcon(":/icons/sameboy-qt.png")); // macOS uses the bundle icon
 #endif
     QApplication::setApplicationName("SameBoy Qt");
-    QApplication::setApplicationVersion("0.1.0");
+    QApplication::setApplicationVersion("0.2.0");
     auto initialSettings=AppSettings::load();
     AppTranslator translator;const auto language=initialSettings.languageChosen?resolvedLanguage(initialSettings.language):QStringLiteral("en");
     if(language=="zh_CN"&&translator.load(":/translations/zh_CN.qm"))app.installTranslator(&translator);

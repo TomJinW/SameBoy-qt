@@ -38,6 +38,7 @@ All shortcuts, menus and controller options are listed in [Features and usage](d
 - Accurate emulation of GB / GBC / SGB and more models, with keyboard, mouse, game controllers and Joy-Con (split or combined).
 - Cheats, save states, real-time rewind, and 16 display filters (LCD, CRT, Scale2x, HQ2x, OmniScale and more).
 - Link cable and infrared linking between two windows on the same computer.
+- Mobile Adapter GB (via [libmobile](https://github.com/REONTeam/libmobile)): calls between windows or computers, and online services through a [REON](https://github.com/REONTeam/reon) server.
 - Game Boy Printer (saves PNG/PDF), Game Boy Camera (uses your webcam), MBC7 tilt cartridges (mouse or Switch controller).
 - Screenshots, audio recording and H.264/MP4 video recording, with filters and integer scaling applied.
 - VRAM and memory viewers, a command-line debugger, audio channel switches, and a debug interface for AI tools (command line and Python).

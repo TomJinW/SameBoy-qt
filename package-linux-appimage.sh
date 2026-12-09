@@ -71,7 +71,7 @@ case "$("$QMAKE" -query QT_VERSION)" in 6.*) ;; *) echo "AppImage packaging requ
 export QMAKE
 export EXTRA_PLATFORM_PLUGINS="libqwayland-egl.so;libqwayland-generic.so;libqoffscreen.so"
 export ARCH="$appimage_arch"
-export VERSION="${APPIMAGE_VERSION:-0.1.0}"
+export VERSION="${APPIMAGE_VERSION:-0.2.0}"
 output="$dist_dir/SameBoyQt-$VERSION-$appimage_arch.AppImage"
 # Stage ELF patching/symlinks on Linux storage, not a macOS VirtioFS bind mount.
 # Only the completed AppImage is copied back to the host.

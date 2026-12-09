@@ -249,6 +249,7 @@ void MainWindow::connectTo(MainWindow*partner){
     const bool running=!pause_->isChecked()||!partner->pause_->isChecked();
     pause_->setChecked(true);partner->pause_->setChecked(true);
     printerAction_->setChecked(false);partner->printerAction_->setChecked(false);
+    if(mobileAction_){mobileAction_->setChecked(false);partner->mobileAction_->setChecked(false);}
     emulator_->setPrinterConnected(false);partner->emulator_->setPrinterConnected(false);
     auto connection=std::make_shared<LocalLink>();
     emulator_->setLocalLink(connection,0);partner->emulator_->setLocalLink(connection,1);
@@ -652,9 +653,17 @@ bool MainWindow::openPreparedRom(const PreparedRom&prepared)
     // Poll well inside one frame (~16.74 ms). At 16 ms, timer slack and presentation time stretched the
     // period past a frame, so two frames often landed in one poll and only the newer one was drawn.
     timer_->setInterval(8);emulatedAtClock_=0;displayedFrames_=0;fpsClock_.restart();
+    // Mobile Trainer (game code B9AJ) only configures the Mobile Adapter GB, so plug one in for it. The game
+    // checks for the adapter once at boot; the boot ROM leaves enough time for the plug to land first.
+    bool autoMobile=false;
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    if(mobileAction_&&!isGbs&&!linkPartner_&&!mobileAction_->isChecked()&&rom.size()>=0x150&&rom.mid(0x13F,4)=="B9AJ"){mobileAction_->setChecked(true);autoMobile=true;}
+#endif
     emulator_->setPrinterConnected(printerAction_->isChecked());
     emulator_->setCaptureAudio(gbsMode_);
     emulator_->start();
+    applyMobileAdapter();
+    if(autoMobile)statusBar()->showMessage(tr("Mobile Adapter GB plugged in automatically for Mobile Trainer"),10000);
     romColor_=color;romPath_ = info.absoluteFilePath();
     romSource_ = QFileInfo(source).absoluteFilePath();romHash_=QCryptographicHash::hash(rom,QCryptographicHash::Sha256); storageBase_ = base;
     coreCommand([base,enabled = cheatsEnabled_->isChecked()](GB_gameboy_t *gb) {

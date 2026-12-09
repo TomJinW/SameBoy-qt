@@ -185,6 +185,11 @@ private:
     QAction *record_ = nullptr,*videoRecordAction_=nullptr;
     std::unique_ptr<VideoRecorder>videoRecorder_;bool videoFinishing_=false;
     QAction *printerAction_=nullptr;
+    QAction *mobileAction_=nullptr;
+    int mobileSlot_=0; // adapter number of this window while plugged in, 0 otherwise
+    // Plugs the Mobile Adapter GB in or out according to its menu item.
+    void applyMobileAdapter();
+    void showMobileAdapterSettings();
     QPointer<PrinterWindow> printerWindow_;
     QAction *cheatsEnabled_ = nullptr;
     std::unique_ptr<QSaveFile> recording_;

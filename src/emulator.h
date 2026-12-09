@@ -5,6 +5,9 @@
 #include <atomic>
 #include <cstdint>
 #include "settings.h"
+#ifdef SAMEBOY_MOBILE_ADAPTER
+#include "mobile/mobileadapter.h"
+#endif
 #include "inputlease.h"
 #include <optional>
 #include <functional>
@@ -63,6 +66,14 @@ public:
     QString reconfigureAudio(unsigned rate,std::shared_ptr<AudioBuffer> output);
     QString selectGbsTrack(int track);
     QString setLocalLink(std::shared_ptr<LocalLink>,int side=0);
+    // Call from a core command after loading a state or resetting.
+    static void timeJumped(GB_gameboy_t*);
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    // Mobile Adapter GB on the serial port; nullopt unplugs it. Excludes the link cable and the printer.
+    QString setMobileAdapter(std::optional<MobileAdapterConfig>);
+    struct MobileStatus{bool plugged=false,relay=false;unsigned listenPort=0;QString ownNumber,loginId,email;};
+    MobileStatus mobileStatus();
+#endif
     QString swapCartridge(const QByteArray &rom, const QString &savePath, const QString &legacySavePath={});
     QImage takeFrame(bool *odd=nullptr,bool *sgb=nullptr,QImage *previous=nullptr);
     QByteArray takeAudio();
@@ -81,6 +92,9 @@ private:
     std::shared_ptr<CameraInput> cameraInput_;
     std::atomic<bool> cameraCartridge_{false};
     std::shared_ptr<LocalLink> link_;
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    std::unique_ptr<MobileAdapter> mobile_;bool mobileAttached_=false;
+#endif
     int linkSide_=0;
     std::atomic<bool> printerConnected_{false};
     QVector<PrinterOutput> printerOutput_;

@@ -29,6 +29,14 @@ Qt (Widgets, Gui, Multimedia, Network, PrintSupport and plugins)
   Windows: Qt 6.10.0; Linux AppImage: Debian 13 Qt packages, source at https://sources.debian.org/).
   See https://www.qt.io/development/open-source-lgpl-obligations
 
+libmobile (Mobile Adapter GB protocol; only in builds with Mobile Adapter support)
+  License: GNU LGPL version 3 or later (LGPL-3.0.txt), by the REON Team. The GNU GPL version 3 that the
+  LGPL refers to is at https://www.gnu.org/licenses/gpl-3.0.txt
+  Linking: static, unmodified. To use a modified libmobile, replace third_party/libmobile in this
+  program's source tree and rebuild with the project's build scripts; -DSAMEBOY_MOBILE_ADAPTER=OFF
+  builds the program without it.
+  Source: https://github.com/REONTeam/libmobile, commit 0704f56902f23b7ebf05c82c222e0e145e3140b6
+
 Linux AppImage only - libraries used by the bundled FFmpeg
   OpenH264 (BSD-2-Clause), libvpx (BSD-3-Clause), libopus (BSD-3-Clause), libva (MIT), zlib (zlib).
   Their notices are those of the Debian 13 packages (source: https://sources.debian.org/).

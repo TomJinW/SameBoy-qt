@@ -1,0 +1,38 @@
+# Mobile Adapter GB (prototype). Protocol by libmobile (REON Team, LGPL-3.0-or-later), built as its own
+# static library from third_party/libmobile so that it can be replaced and relinked.
+set(_libmobile_dir "${PROJECT_SOURCE_DIR}/third_party/libmobile")
+if(EXISTS "${_libmobile_dir}/mobile.h")
+    set(_mobile_default ON)
+else()
+    set(_mobile_default OFF)
+endif()
+option(SAMEBOY_MOBILE_ADAPTER "Build the Mobile Adapter GB accessory (needs third_party/libmobile)" ${_mobile_default})
+if(SAMEBOY_MOBILE_ADAPTER)
+    if(NOT EXISTS "${_libmobile_dir}/mobile.h")
+        message(FATAL_ERROR "SAMEBOY_MOBILE_ADAPTER needs libmobile in third_party/libmobile (https://github.com/REONTeam/libmobile).")
+    endif()
+    # The Game Boy (Color) never uses the 32-bit serial mode of the GBA adapter.
+    file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/libmobile/mobile_config.h" "#pragma once\n#define MOBILE_ENABLE_NO32BIT\n")
+    add_library(sameboy-libmobile STATIC
+        ${_libmobile_dir}/callback.c ${_libmobile_dir}/commands.c ${_libmobile_dir}/config.c ${_libmobile_dir}/debug.c
+        ${_libmobile_dir}/dns.c ${_libmobile_dir}/inet_pton.c ${_libmobile_dir}/mobile.c ${_libmobile_dir}/relay.c
+        ${_libmobile_dir}/serial.c ${_libmobile_dir}/util.c)
+    set_target_properties(sameboy-libmobile PROPERTIES C_STANDARD 11 AUTOMOC OFF)
+    target_include_directories(sameboy-libmobile PUBLIC "${_libmobile_dir}" "${CMAKE_CURRENT_BINARY_DIR}/libmobile")
+    target_compile_definitions(sameboy-libmobile PUBLIC MOBILE_LIBCONF_USE)
+    target_sources(sameboy-qt PRIVATE src/mobile/mobileadapter.cpp src/mobile/mobileadapter.h)
+    target_link_libraries(sameboy-qt PRIVATE sameboy-libmobile)
+    target_compile_definitions(sameboy-qt PRIVATE SAMEBOY_MOBILE_ADAPTER)
+    if(WIN32)
+        target_link_libraries(sameboy-qt PRIVATE ws2_32)
+    endif()
+    if(BUILD_TESTING)
+        add_executable(mobile-smoke tests/mobile_smoke.cpp src/mobile/mobileadapter.cpp)
+        target_link_libraries(mobile-smoke PRIVATE sameboy-libmobile Qt6::Core)
+        if(WIN32)
+            target_link_libraries(mobile-smoke PRIVATE ws2_32)
+        endif()
+        add_test(NAME mobile-smoke COMMAND mobile-smoke)
+        set_tests_properties(mobile-smoke PROPERTIES TIMEOUT 20)
+    endif()
+endif()

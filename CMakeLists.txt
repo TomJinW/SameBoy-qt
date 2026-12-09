@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(SameBoyQt VERSION 0.1.0 LANGUAGES C CXX)
+project(SameBoyQt VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_EXTENSIONS ON)
@@ -35,6 +35,7 @@ qt_add_executable(sameboy-qt WIN32
     src/settings.cpp src/settings.h src/settingsdialog.cpp src/settingsdialog.h src/cheatsdialog.cpp src/cheatsdialog.h)
 target_link_libraries(sameboy-qt PRIVATE sameboy-core Qt6::Widgets Qt6::Multimedia Qt6::Network)
 target_sources(sameboy-qt PRIVATE src/singleinstance.cpp)
+include(cmake/mobile.cmake)
 # Windows keeps settings beside the executable by default; -DSAMEBOY_PORTABLE=OFF uses %APPDATA%.
 option(SAMEBOY_PORTABLE "Store the settings INI beside the executable (Windows)" ON)
 if(WIN32 AND SAMEBOY_PORTABLE)

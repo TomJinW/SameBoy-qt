@@ -60,6 +60,9 @@ struct Output {
     std::function<char*()> debugInput;
     std::function<void()> reload;
     bool frameReady = false;double frameCpu=0,secondCpu=0;
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    MobileAdapter*mobile=nullptr;
+#endif
     LocalLink*link=nullptr;int side=0;uint64_t linkCycles=0,reportedCycles=0;
     std::atomic<float>*rumble=nullptr;
     std::function<void(PrinterOutput)> printer;
@@ -147,10 +150,14 @@ QString Emulator::selectGbsTrack(int track){return execute([this,track](GB_gameb
     if(!rom_.startsWith(QByteArray("GBS\1",4))||track<0||track>=uint8_t(rom_[4]))return QString("Invalid GBS track");
     GB_gbs_switch_track(gb,uint8_t(track));if(audioOutput_)audioOutput_->clear();{QMutexLocker lock(&mutex_);audio_.clear();}return QString();
 });}
+void Emulator::timeJumped(GB_gameboy_t*gb){auto*out=static_cast<Output*>(GB_get_user_data(gb));if(out&&out->link)out->link->randomizePhaseLocked();}
 QString Emulator::setLocalLink(std::shared_ptr<LocalLink> link,int side){
     return execute([this,link,side](GB_gameboy_t*gb){
         auto*out=static_cast<Output*>(GB_get_user_data(gb));if(link_==link)return QString();
         if(link_)link_->detachLocked(linkSide_);
+#ifdef SAMEBOY_MOBILE_ADAPTER
+        if(link){out->mobile=nullptr;mobile_.reset();mobileAttached_=false;}
+#endif
         GB_disconnect_serial(gb);GB_set_infrared_input(gb,false);GB_set_infrared_callback(gb,nullptr);
         link_=link;linkSide_=side;out->link=link.get();out->side=side;out->linkCycles=out->reportedCycles=0;out->frameReady=false;out->samples.resize(0);
         if(audioOutput_)audioOutput_->clear();
@@ -161,6 +168,24 @@ QString Emulator::setLocalLink(std::shared_ptr<LocalLink> link,int side){
         }return QString();
     });
 }
+#ifdef SAMEBOY_MOBILE_ADAPTER
+QString Emulator::setMobileAdapter(std::optional<MobileAdapterConfig> config){
+    return execute([this,config](GB_gameboy_t*gb){
+        auto*out=static_cast<Output*>(GB_get_user_data(gb));
+        if(config&&link_)return QString("Disconnect the link cable before plugging in the Mobile Adapter.");
+        if(mobile_){GB_disconnect_serial(gb);out->mobile=nullptr;mobile_.reset();mobileAttached_=false;}
+        if(!config)return QString();
+        mobile_=std::make_unique<MobileAdapter>(*config,[out](QString line){if(out->log)out->log("[Mobile Adapter] "+line+"\n",0);});
+        out->mobile=mobile_.get();
+        return QString();
+    });
+}
+Emulator::MobileStatus Emulator::mobileStatus(){
+    MobileStatus status;
+    execute([this,&status](GB_gameboy_t*){if(mobile_)status={true,mobile_->usesRelay(),mobile_->listenPort(),mobile_->ownNumber(),mobile_->storedLoginId(),mobile_->storedEmail()};return QString();});
+    return status;
+}
+#endif
 QString Emulator::swapCartridge(const QByteArray &rom, const QString &savePath,const QString &legacySavePath)
 {
     return execute([this, rom, savePath,legacySavePath](GB_gameboy_t *gb) {
@@ -390,7 +415,12 @@ void Emulator::run()
                 }
             }
         }
-        const bool desiredPrinter=!connection&&printerConnected_.load();
+#ifdef SAMEBOY_MOBILE_ADAPTER
+        const bool mobileActive=bool(mobile_)&&!connection;
+#else
+        const bool mobileActive=false;
+#endif
+        const bool desiredPrinter=!connection&&!mobileActive&&printerConnected_.load();
         if(connection)printerConnected=false;
         else if(printerConnected!=desiredPrinter||(GB_get_built_in_accessory(gb)==GB_ACCESSORY_PRINTER)!=desiredPrinter){
             printerConnected=desiredPrinter;
@@ -401,8 +431,24 @@ void Emulator::run()
                 if(height)std::memcpy(page.scanLine(top),image,160*height*sizeof(uint32_t));
                 static_cast<Output*>(GB_get_user_data(g))->printer({std::move(page),false});
             },[](GB_gameboy_t*g){static_cast<Output*>(GB_get_user_data(g))->printer({{},true});});
-            else {GB_disconnect_serial(gb);out.printer({{},true});}
+            else {GB_disconnect_serial(gb);out.printer({{},true});
+#ifdef SAMEBOY_MOBILE_ADAPTER
+                mobileAttached_=false;
+#endif
+            }
         }
+#ifdef SAMEBOY_MOBILE_ADAPTER
+        if(mobileActive){
+            // Installed after the printer block, which resets the serial port when it unplugs the printer.
+            if(!mobileAttached_){
+                GB_disconnect_serial(gb);
+                GB_set_serial_transfer_bit_start_callback(gb,[](GB_gameboy_t*g,bool bit){if(auto*m=static_cast<Output*>(GB_get_user_data(g))->mobile)m->startBit(bit);});
+                GB_set_serial_transfer_bit_end_callback(gb,[](GB_gameboy_t*g){auto*m=static_cast<Output*>(GB_get_user_data(g))->mobile;return m?m->endBit():true;});
+                mobileAttached_=true;
+            }
+            mobile_->loop();
+        }
+#endif
         sameboy_force_cpu_speed(gb,settings_.cpuFrequency);
         if(connection)connection->setCpuFrequencyLocked(linkSide_,settings_.cpuFrequency);
         if(paused_.load()||GB_debugger_is_stopped(gb)){
@@ -530,6 +576,9 @@ void Emulator::run()
     for(auto&command:abandoned){const QString reason="Emulation stopped before the command executed.";command.result.set_value(reason);if(command.canceled)command.canceled(reason);}
     auto finalGuard=link_?link_->lock():std::unique_lock<std::mutex>();
     if(link_)link_->detachLocked(linkSide_);
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    out.mobile=nullptr;mobile_.reset();
+#endif
     if(!discardFinalBattery_)persist();
     rumble_.store(0);hasMotion_.store(false);
     GB_free(gb);

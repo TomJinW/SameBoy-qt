@@ -2,9 +2,16 @@
 #include "mainwindow.h"
 #include "core_version.h"
 #include "emulator.h"
+#ifdef SAMEBOY_MOBILE_ADAPTER
+#include "mobile/mobileadapter.h"
+#endif
 #include "videorecorder.h"
 #include "debuggerbridge.h"
 #include <QFormLayout>
+#include <QNetworkInterface>
+#include <QLineEdit>
+#include <QSet>
+#include <QDialog>
 #include <QLabel>
 #include <QComboBox>
 #include <QCheckBox>
@@ -161,7 +168,7 @@ void MainWindow::buildMenus()
     add(cheats, tr("Search Cheats"), {}, [this] { showCheatSearch(); }, true);
     auto *connectMenu = connectMenu_=menuBar()->addMenu(tr("&Connect"));
     auto *accessories=new QActionGroup(this);
-    auto *none = add(connectMenu, tr("None"), {}, [this]{disconnectLink();if(emulator_)emulator_->setPrinterConnected(false);});noneAccessory_=none; none->setCheckable(true); none->setChecked(true);accessories->addAction(none);
+    auto *none = add(connectMenu, tr("None"), {}, [this]{disconnectLink();if(emulator_)emulator_->setPrinterConnected(false);applyMobileAdapter();});noneAccessory_=none; none->setCheckable(true); none->setChecked(true);accessories->addAction(none);
     linkMenu_=connectMenu->addMenu(tr("Game Link Cable && Infrared"));
     connect(linkMenu_,&QMenu::aboutToShow,this,[this]{
         linkMenu_->clear();
@@ -173,8 +180,14 @@ void MainWindow::buildMenus()
         }
         if(linkMenu_->isEmpty()){auto*empty=linkMenu_->addAction(tr("Open another ROM in a New Window to connect"));empty->setEnabled(false);}
     });
-    printerAction_=add(connectMenu,tr("Game Boy Printer"),{},[this]{disconnectLink();printerAction_->setChecked(true);if(emulator_)emulator_->setPrinterConnected(true);});
+    printerAction_=add(connectMenu,tr("Game Boy Printer"),{},[this]{disconnectLink();printerAction_->setChecked(true);if(emulator_)emulator_->setPrinterConnected(true);applyMobileAdapter();});
     printerAction_->setCheckable(true);accessories->addAction(printerAction_);
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    mobileAction_=add(connectMenu,tr("Mobile Adapter GB (experimental)"),{},[this]{disconnectLink();mobileAction_->setChecked(true);if(emulator_)emulator_->setPrinterConnected(false);applyMobileAdapter();});
+    mobileAction_->setCheckable(true);accessories->addAction(mobileAction_);
+    connectMenu->addSeparator();
+    add(connectMenu,tr("Mobile Adapter Settings…"),{},[this]{showMobileAdapterSettings();});
+#endif
 
     auto *window = menuBar()->addMenu(tr("&Window"));
     showStatusBar_=add(window,tr("Show Status Bar"),{},[]{});showStatusBar_->setCheckable(true);showStatusBar_->setChecked(true);
@@ -222,9 +235,16 @@ void MainWindow::buildMenus()
     add(debug,tr("Show Memory"),{},[this]{showMemory();},true);add(debug,tr("Show VRAM Viewer"),{},[this]{showVram();},true);
     auto *help = menuBar()->addMenu(tr("&Help"));
     add(help,tr("About SameBoy Qt"),{},[this]{
-        const auto description=tr("SameBoy Qt 0.1.0\nQt Widgets frontend for SameBoy.\nSameBoy © 2015–2026 Lior Halphon (Expat license).").toHtmlEscaped().replace('\n',"<br>");const auto commit=QStringLiteral(SAMEBOY_CORE_COMMIT);
+        const auto description=tr("SameBoy Qt 0.2.0\nQt Widgets frontend for SameBoy.\nSameBoy © 2015–2026 Lior Halphon (Expat license).").toHtmlEscaped().replace('\n',"<br>");const auto commit=QStringLiteral(SAMEBOY_CORE_COMMIT);
         const auto text=description+"<br><br>"+tr("SameBoy core commit:").toHtmlEscaped()+"<br><tt>"+commit+"</tt><br><a href=\"https://github.com/LIJI32/SameBoy\">"+tr("Upstream GitHub repository").toHtmlEscaped()+"</a><br><a href=\"https://github.com/LIJI32/SameBoy/commit/"+commit+"\">"+tr("View core commit on GitHub").toHtmlEscaped()+"</a>";
-        QMessageBox about(QMessageBox::Information,tr("About SameBoy Qt"),text,QMessageBox::Ok,this);about.setTextFormat(Qt::RichText);about.setTextInteractionFlags(Qt::TextBrowserInteraction);about.exec();
+        // LGPLv3 4(c): a program that shows copyright notices also shows the library's and points to the licenses.
+        QString notices=tr("Uses Qt (LGPLv3), FFmpeg (LGPL v2.1 or later) and SDL (zlib license).").toHtmlEscaped();
+#ifdef SAMEBOY_MOBILE_ADAPTER
+        notices+="<br>"+tr("Mobile Adapter GB support uses libmobile by the REON Team (LGPLv3 or later).").toHtmlEscaped()+" <a href=\"https://github.com/REONTeam/libmobile\">libmobile</a>";
+#endif
+        notices+="<br>"+tr("The license texts and third-party notices are in the licenses folder of this package.").toHtmlEscaped();
+        const auto fullText=text+"<br><br>"+notices;
+        QMessageBox about(QMessageBox::Information,tr("About SameBoy Qt"),fullText,QMessageBox::Ok,this);about.setTextFormat(Qt::RichText);about.setTextInteractionFlags(Qt::TextBrowserInteraction);about.exec();
     });
     add(help,tr("Sponsor Original SameBoy"),{},[]{QDesktopServices::openUrl(QUrl("https://github.com/sponsors/LIJI32"));});
     help->addSeparator();
@@ -290,7 +310,7 @@ void MainWindow::resetGame(bool quick)
 {
     if(gbsMode_){if(emulator_)emulator_->selectGbsTrack(gbsTrack_);applyDebugOptions();return;}
     clearInput(); if(audioBuffer_)audioBuffer_->clear();
-    coreCommand([quick](GB_gameboy_t *gb) { if (quick) GB_quick_reset(gb); else GB_reset(gb); return QString(); });
+    coreCommand([quick](GB_gameboy_t *gb) { if (quick) GB_quick_reset(gb); else GB_reset(gb); Emulator::timeJumped(gb); return QString(); });
     applyDebugOptions();
 }
 void MainWindow::changeModel(int hardware, bool pocket)
@@ -326,6 +346,7 @@ void MainWindow::loadStateFile(const QString&source)
         if (GB_get_state_model_from_buffer(reinterpret_cast<const uint8_t *>(bytes.constData()),bytes.size(),&model) || model != GB_get_model(gb))
             return QObject::tr("This state is invalid or uses a different hardware revision. Select the matching model before loading it.");
         if (loadStatePreservingOnFailure(gb,bytes)) return QObject::tr("Incompatible or invalid save state.");
+        Emulator::timeJumped(gb);
         loaded=true;return QString();
     });
     if(loaded)screen_->showMessage(tr("State loaded"));
@@ -524,4 +545,92 @@ void MainWindow::showGameContextMenu(const QPoint&position){
     menu.addMenu(cheatsMenu_);menu.addMenu(connectMenu_);menu.addMenu(debugMenu_);
     menu.addSeparator();menu.addAction(screenshotAction_);menu.addAction(videoRecordAction_);menu.addAction(preferencesAction_);
     menu.exec(position);menuBar()->setActiveAction(nullptr);screen_->setFocus(Qt::MouseFocusReason);
+}
+
+void MainWindow::applyMobileAdapter()
+{
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    if(!emulator_||!mobileAction_)return;
+    std::optional<MobileAdapterConfig> config;
+    if(mobileAction_->isChecked()&&!gbsMode_&&!linkPartner_){
+        auto settings=history();config.emplace();
+        // Every window plugs in its own adapter: the lowest number no other window is using.
+        if(!mobileSlot_){QSet<int> used;for(auto*widget:QApplication::topLevelWidgets())if(auto*other=dynamic_cast<MainWindow*>(widget))if(other!=this)used.insert(other->mobileSlot_);
+            for(mobileSlot_=1;used.contains(mobileSlot_);++mobileSlot_){}}
+        config->slot=unsigned(mobileSlot_);
+        // Adapter images live beside the settings file (also in Windows portable mode).
+        config->configPath=QFileInfo(settings.fileName()).dir().filePath(mobileSlot_==1?QString("mobile-adapter.bin"):QString("mobile-adapter-%1.bin").arg(mobileSlot_));QDir().mkpath(QFileInfo(config->configPath).path());
+        config->dns1=settings.value("mobileAdapter/dns1").toString();config->dns2=settings.value("mobileAdapter/dns2").toString();
+        config->relay=settings.value("mobileAdapter/relay").toString();config->p2pPort=settings.value("mobileAdapter/p2pPort",0).toUInt();
+        config->loginId=settings.value("mobileAdapter/loginId").toString();config->email=settings.value("mobileAdapter/email").toString();
+    }
+    else mobileSlot_=0;
+    const auto error=emulator_->setMobileAdapter(config);
+    if(!error.isEmpty())statusBar()->showMessage(error,10000);
+    else if(config)statusBar()->showMessage(tr("Mobile Adapter GB %1 connected — other windows can call it at 127000000%2").arg(mobileSlot_).arg(mobileSlot_,3,10,QChar('0')),10000);
+#endif
+}
+void MainWindow::showMobileAdapterSettings()
+{
+#ifdef SAMEBOY_MOBILE_ADAPTER
+    QDialog dialog(this);dialog.setWindowTitle(tr("Mobile Adapter Settings"));
+    auto*form=new QFormLayout(&dialog);auto settings=history();
+    const auto status=emulator_?emulator_->mobileStatus():Emulator::MobileStatus{};
+    {
+        // Which adapter this window is, so the player knows the number to give out.
+        QString text;
+        if(!status.plugged||!mobileSlot_)text=tr("No adapter is plugged into this window. Turn on Connect → Mobile Adapter GB (experimental) first.");
+        else if(status.relay)text=status.ownNumber.isEmpty()?tr("This window is adapter %1. Calls go through the relay server, which assigns its phone number the first time the game connects.").arg(mobileSlot_)
+            :tr("This window is adapter %1. Its phone number, assigned by the relay server, is %2.").arg(mobileSlot_).arg(status.ownNumber);
+        else{
+            text=tr("This window is adapter %1. Other windows on this computer call it at %2; other computers call this computer's IP address as 12 digits, with their P2P port set to %3.")
+                .arg(mobileSlot_).arg(QString("127000000%1").arg(mobileSlot_,3,10,QChar('0'))).arg(status.listenPort);
+            // Private IPv4 addresses of active interfaces, written as the number to dial.
+            QStringList lan;
+            for(const auto&interface:QNetworkInterface::allInterfaces()){
+                const auto flags=interface.flags();
+                if(!(flags&QNetworkInterface::IsUp)||!(flags&QNetworkInterface::IsRunning)||(flags&QNetworkInterface::IsLoopBack))continue;
+                // Skip host-only bridges of virtual machines and containers: other devices cannot reach them.
+                if(interface.type()!=QNetworkInterface::Ethernet&&interface.type()!=QNetworkInterface::Wifi)continue;
+                const auto name=(interface.name()+' '+interface.humanReadableName()).toLower();
+                if(name.startsWith("bridge")||name.startsWith("vmnet")||name.startsWith("vnic")||name.startsWith("docker")||name.startsWith("br-")||name.startsWith("veth")||name.startsWith("virbr")||name.contains("vethernet")||name.contains("virtualbox")||name.contains("vmware")||name.contains("hyper-v"))continue;
+                for(const auto&entry:interface.addressEntries()){
+                    const auto ip=entry.ip();bool ok=false;const quint32 v=ip.toIPv4Address(&ok);
+                    if(!ok||ip.protocol()!=QAbstractSocket::IPv4Protocol)continue;
+                    if(!((v>>24)==10||(v>>20)==(172u<<4|1)||(v>>16)==(192u<<8|168)))continue;
+                    const auto dial=QString("%1%2%3%4").arg(v>>24,3,10,QChar('0')).arg((v>>16)&255,3,10,QChar('0')).arg((v>>8)&255,3,10,QChar('0')).arg(v&255,3,10,QChar('0'));
+                    const auto line=tr("%1 (dial %2)").arg(ip.toString(),dial);if(!lan.contains(line))lan.append(line);
+                }
+            }
+            text+="\n"+(lan.isEmpty()?tr("No LAN IPv4 address found on this computer."):tr("This computer on the LAN: %1").arg(lan.join(tr(", "))));
+        }
+        auto*info=new QLabel(text,&dialog);info->setWordWrap(true);info->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        form->addRow(info);
+    }
+    auto field=[&](const QString&label,const QString&key,const QString&hint){auto*edit=new QLineEdit(settings.value(key).toString(),&dialog);edit->setPlaceholderText(hint);edit->setToolTip(hint);
+        // Wide enough to show the whole hint, which can hold a 30-character mail address.
+        const auto&metrics=edit->fontMetrics();edit->setMinimumWidth(std::max(240,metrics.horizontalAdvance(hint)+24));form->addRow(label,edit);return edit;};
+    auto*dns1=field(tr("DNS server 1:"),"mobileAdapter/dns1","127.0.0.1:53");
+    auto*dns2=field(tr("DNS server 2:"),"mobileAdapter/dns2",tr("optional, e.g. %1").arg("127.0.0.1:53"));
+    auto*relay=field(tr("Relay server:"),"mobileAdapter/relay",tr("optional, e.g. %1").arg("127.0.0.1:31227"));
+    auto*port=field(tr("P2P port:"),"mobileAdapter/p2pPort","1027");
+    // The account Mobile Trainer would register: written into the adapter, so the game needs no registration first.
+    auto*loginId=field(tr("DION login ID:"),"mobileAdapter/loginId",status.loginId.isEmpty()?tr("optional, e.g. %1").arg("g123456789"):tr("in the adapter: %1").arg(status.loginId));
+    auto*email=field(tr("Mail address:"),"mobileAdapter/email",status.email.isEmpty()?tr("optional, e.g. %1").arg("name@xxxx.dion.ne.jp"):tr("in the adapter: %1").arg(status.email));
+    auto*note=new QLabel(tr("IPv4 addresses only. Empty fields keep the value stored in the adapter. The login ID and mail address replace Mobile Trainer's registration; the login password is entered in each game."),&dialog);
+    note->setWordWrap(true);form->addRow(note);
+    auto*buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
+    connect(buttons,&QDialogButtonBox::accepted,&dialog,[&]{
+        const auto problem=MobileAdapter::checkAccount(loginId->text().trimmed(),email->text().trimmed());
+        if(problem.isEmpty()){dialog.accept();return;}
+        QMessageBox::warning(&dialog,tr("Mobile Adapter Settings"),tr(problem.toUtf8().constData()));
+    });
+    connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
+    if(dialog.exec()!=QDialog::Accepted)return;
+    settings.setValue("mobileAdapter/loginId",loginId->text().trimmed());settings.setValue("mobileAdapter/email",email->text().trimmed());
+    settings.setValue("mobileAdapter/dns1",dns1->text().trimmed());settings.setValue("mobileAdapter/dns2",dns2->text().trimmed());
+    settings.setValue("mobileAdapter/relay",relay->text().trimmed());settings.setValue("mobileAdapter/p2pPort",port->text().trimmed().toUInt());
+    // Replug so the new addresses take effect.
+    if(mobileAction_->isChecked())applyMobileAdapter();
+#endif
 }

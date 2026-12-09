@@ -336,7 +336,7 @@ Restore Palettes|恢复调色板
 Rewinding duration:|倒带时长：
 Right trigger|右扳机
 Rumble strength:|振动强度：
-@SameBoy Qt 0.1.0|SameBoy Qt 0.1.0\n基于 Qt Widgets 的 SameBoy 前端。\nSameBoy © 2015–2026 Lior Halphon（Expat 许可证）。
+@SameBoy Qt 0.2.0|SameBoy Qt 0.2.0\n基于 Qt Widgets 的 SameBoy 前端。\nSameBoy © 2015–2026 Lior Halphon（Expat 许可证）。
 SameBoy palette (*.sbp)|SameBoy 调色板 (*.sbp)
 Sample rate:|采样率：
 Save ROM Modifications|保存 ROM 修改
@@ -587,3 +587,32 @@ VGM register log (*.vgm)|VGM 寄存器记录 (*.vgm)
 Mute / unmute|静音 / 取消静音
 Quick save (slot %1)|快速存档（位置 %1）
 Quick load (slot %1)|快速读档（位置 %1）
+Mobile Adapter GB (experimental)|Mobile Adapter GB（实验性）
+Mobile Adapter Settings…|Mobile Adapter 设置…
+Mobile Adapter Settings|Mobile Adapter 设置
+Mobile Adapter GB %1 connected — other windows can call it at 127000000%2|已接上 %1 号 Mobile Adapter GB — 其他窗口可拨打 127000000%2 呼叫它
+DNS server 1:|DNS 服务器 1：
+DNS server 2:|DNS 服务器 2：
+Relay server:|中继服务器：
+P2P port:|P2P 端口：
+optional, e.g. %1|可选，例如 %1
+Uses Qt (LGPLv3), FFmpeg (LGPL v2.1 or later) and SDL (zlib license).|使用了 Qt（LGPLv3）、FFmpeg（LGPL v2.1 或更高版本）和 SDL（zlib 许可证）。
+Mobile Adapter GB support uses libmobile by the REON Team (LGPLv3 or later).|Mobile Adapter GB 功能使用了 REON Team 的 libmobile（LGPLv3 或更高版本）。
+The license texts and third-party notices are in the licenses folder of this package.|许可证全文和第三方声明位于本软件包的 licenses 文件夹中。
+Mobile Adapter GB plugged in automatically for Mobile Trainer|已为 Mobile Trainer 自动接上 Mobile Adapter GB
+No adapter is plugged into this window. Turn on Connect → Mobile Adapter GB (experimental) first.|这个窗口还没有接上适配器。请先打开“连接”→“Mobile Adapter GB（实验性）”。
+This window is adapter %1. Calls go through the relay server, which assigns its phone number the first time the game connects.|这个窗口是 %1 号适配器。通话经由中继服务器转接，游戏第一次连上中继时由它分配电话号码。
+This window is adapter %1. Its phone number, assigned by the relay server, is %2.|这个窗口是 %1 号适配器，中继服务器分配的电话号码是 %2。
+This window is adapter %1. Other windows on this computer call it at %2; other computers call this computer's IP address as 12 digits, with their P2P port set to %3.|这个窗口是 %1 号适配器。本机其他窗口拨打 %2 呼叫它；其他电脑把 P2P 端口设成 %3，再拨打本机 IP 地址（写成 12 位数字）。
+%1 (dial %2)|%1（拨打 %2）
+No LAN IPv4 address found on this computer.|没有找到本机的局域网 IPv4 地址。
+This computer on the LAN: %1|本机局域网地址：%1
+, |、
+DION login ID:|DION 登录 ID：
+Mail address:|邮件地址：
+optional, e.g. %1|可选，例如 %1
+in the adapter: %1|适配器中：%1
+IPv4 addresses only. Empty fields keep the value stored in the adapter. The login ID and mail address replace Mobile Trainer's registration; the login password is entered in each game.|仅支持 IPv4 地址。留空的项沿用适配器中已保存的值。登录 ID 和邮件地址可代替 Mobile Trainer 的注册；登录密码在各个游戏中输入。
+The login ID must be up to 32 ASCII letters, digits or symbols.|登录 ID 最多 32 个 ASCII 字母、数字或符号。
+The mail address must look like name@domain, up to 30 ASCII characters.|邮件地址须为 name@domain 格式，最多 30 个 ASCII 字符。
+The mail domain can be at most 15 characters (for example xxxx.dion.ne.jp).|邮件域名最多 15 个字符（例如 xxxx.dion.ne.jp）。

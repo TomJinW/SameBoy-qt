@@ -81,6 +81,8 @@ ROM 通过 GUI、拖放或启动程序参数打开；接口本身没有任意文
 - printer.connect / printer.disconnect / printer.status：复用 GUI 外设选择，返回 requested、connected、printing、hasFeed、height。
   requested 是前端请求状态；connected 是模拟核心观察到的实际连接。核心会在调度点处理外设变更，
   自动化应轮询 connected 确认完成。连接打印机会先断开联机。GBS 不支持打印机。
+- mobile.connect / mobile.disconnect / mobile.status：插上/拔下 Mobile Adapter，返回 connected 和 adapter（本窗口的适配器编号）。
+  不支持 Mobile Adapter 的构建返回 -32003；GBS 不支持。
 - printer.capture：返回整条原始 160 像素宽纸带的 PNG/base64，尚无打印内容时返回 -32004。
 - printer.clear：清空已收到的纸带；若游戏还在打印，后续新段落仍可继续到达。
   capture/status/clear 会先收取待显示的核心输出，和 GUI 读取的是同一条纸带。

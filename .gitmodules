@@ -1,3 +1,6 @@
 [submodule "SameBoy"]
 	path = SameBoy
 	url = https://github.com/LIJI32/SameBoy.git
+[submodule "third_party/libmobile"]
+	path = third_party/libmobile
+	url = https://github.com/REONTeam/libmobile.git

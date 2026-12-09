@@ -2,7 +2,20 @@
 #include "debuggerbridge.h"
 #include <algorithm>
 #include <chrono>
-void LocalLink::attachLocked(int side,GB_gameboy_t*core,bool*ready,uint64_t*cycles,std::atomic<bool>*paused,std::atomic<bool>*debugStopped,std::atomic<bool>*debugPending){ports_[side]={core,ready,cycles,paused,true,false,1,debugStopped,debugPending};offset_=0;}
+#include <random>
+void LocalLink::attachLocked(int side,GB_gameboy_t*core,bool*ready,uint64_t*cycles,std::atomic<bool>*paused,std::atomic<bool>*debugStopped,std::atomic<bool>*debugPending){
+    ports_[side]={core,ready,cycles,paused,true,false,1,debugStopped,debugPending};offset_=0;
+    if(ports_[1-side].core)randomizePhaseLocked();
+}
+// Cores stop at frame boundaries, so attaching (or loading states into) both would leave their frames exactly in phase
+// for the whole session. Real consoles, and Cocoa, which connects mid-frame, start at an arbitrary phase. Pokémon
+// Gold/Silver's link handshake fails when the frames are within about a byte transfer (8 bits at 8192 Hz) of each
+// other, so console 0 is moved ahead by 1/8 to 7/8 of a frame.
+void LocalLink::randomizePhaseLocked(){
+    if(!ports_[0].core||!ports_[1].core)return;
+    static std::mt19937 random{std::random_device{}()};
+    offset_-=int64_t(std::uniform_int_distribution<int>(linkFrameTicks_/8,linkFrameTicks_*7/8)(random))*GB_get_clock_rate(ports_[1].core);
+}
 void LocalLink::detachLocked(int side){ports_[side]={};offset_=0;condition_.notify_all();auto&other=ports_[1-side];if(other.core)GB_set_infrared_input(other.core,false);}
 bool LocalLink::endBitLocked(int side){auto&other=ports_[1-side];if(!other.core)return true;bool bit=GB_serial_get_data_bit(other.core);GB_serial_set_data_bit(other.core,ports_[side].bit);return bit;}
 void LocalLink::infraredLocked(int side,bool on){ports_[side].infrared=on;if(ports_[1-side].core)GB_set_infrared_input(ports_[1-side].core,on);}

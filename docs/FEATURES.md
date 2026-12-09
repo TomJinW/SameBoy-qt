@@ -100,6 +100,20 @@ and offers native-width PNG export, clearing the paper roll, and platform printi
 Window → Show Printer reopens the preview. A new job after closing the window starts a fresh paper roll.
 Qt PrintSupport is included in Windows deployment; the physical printer/PDF destination is chosen through the system print dialog.
 
+Connect → Mobile Adapter GB (experimental) plugs in the Mobile Adapter (blue, PDC), emulated with REON Team's libmobile. Its storage is
+kept per adapter number beside the settings (`mobile-adapter.bin`, `mobile-adapter-2.bin`, …); each window gets its own
+number. Mobile Adapter Settings shows this window's number and how to call it, the computer's LAN addresses, and sets:
+
+- DNS servers 1 and 2: point them at a [REON](https://github.com/REONTeam/reon) DNS (for a local REON, its published
+  port, for example `127.0.0.1:5354`) to use online services such as Pokémon Crystal's news, Battle Tower and trades.
+- Relay server: optional, for calls through a libmobile relay instead of direct connections.
+- P2P port: the port this adapter listens on for calls and dials on other computers. A 12-digit number is an IPv4
+  address (`192168001092` = 192.168.1.92); windows on one computer call each other at `127.0.0.x`.
+- DION login ID and mail address: written into the adapter as Mobile Trainer would register them, so no registration
+  game is needed. The login password is not stored in the adapter; games ask for it.
+
+Timers use real time, so connection timeouts do not follow Turbo, slow motion or pause.
+
 States replace the ROM extension: `game.gb` / `game.gbc` → `game.s1`…`game.s10`. Older `.gb.s1` / `.gbc.s1` names remain readable when the new name is absent, and new names take precedence. Loading a state requires the
 matching hardware revision. Cheats use SameBoy’s native binary format: `game.cht` beside `game.gb` / `game.gbc`, or `cheats.cht` inside a cartridge instance. No JSON persistence or migration is supported. GameShark/Game Genie code import in the editor remains available.
 Cartridge instances are `.gbcart` folders containing a Cocoa-style `rom.gbl` link

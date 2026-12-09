@@ -189,8 +189,8 @@ fresh build in the new directories rather than moving an existing CMake cache.
 ./package-linux-appimage.sh
 ```
 
-Outputs are `dist/linux-arm64/SameBoyQt-0.1.0-aarch64.AppImage` and
-`dist/linux-x64/SameBoyQt-0.1.0-x86_64.AppImage`. Each file is for its own CPU
+Outputs are `dist/linux-arm64/SameBoyQt-0.2.0-aarch64.AppImage` and
+`dist/linux-x64/SameBoyQt-0.2.0-x86_64.AppImage`. Each file is for its own CPU
 architecture. The helper downloads and caches the official linuxdeploy and Qt
 plugin AppImages in `.tools/appimage-*`, bundles Qt/backends and dependencies,
 and checks the packaged `--help` entry point without FUSE. When Xvfb is installed,

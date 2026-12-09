@@ -15,6 +15,10 @@
       <translation>%1（连接 %2）</translation>
     </message>
     <message>
+      <source>%1 (dial %2)</source>
+      <translation>%1（拨打 %2）</translation>
+    </message>
+    <message>
       <source>%1 FPS · %2 drawn</source>
       <translation>%1 FPS · 显示 %2</translation>
     </message>
@@ -85,6 +89,10 @@
     <message>
       <source>&amp;Yes</source>
       <translation>是(&amp;Y)</translation>
+    </message>
+    <message>
+      <source>, </source>
+      <translation>、</translation>
     </message>
     <message>
       <source>1 minute</source>
@@ -759,6 +767,18 @@
       <translation>十字键上</translation>
     </message>
     <message>
+      <source>DION login ID:</source>
+      <translation>DION 登录 ID：</translation>
+    </message>
+    <message>
+      <source>DNS server 1:</source>
+      <translation>DNS 服务器 1：</translation>
+    </message>
+    <message>
+      <source>DNS server 2:</source>
+      <translation>DNS 服务器 2：</translation>
+    </message>
+    <message>
       <source>Dark</source>
       <translation>深色</translation>
     </message>
@@ -1127,6 +1147,10 @@
       <translation>色相偏移：</translation>
     </message>
     <message>
+      <source>IPv4 addresses only. Empty fields keep the value stored in the adapter. The login ID and mail address replace Mobile Trainer's registration; the login password is entered in each game.</source>
+      <translation>仅支持 IPv4 地址。留空的项沿用适配器中已保存的值。登录 ID 和邮件地址可代替 Mobile Trainer 的注册；登录密码在各个游戏中输入。</translation>
+    </message>
+    <message>
       <source>Image file</source>
       <translation>图像文件</translation>
     </message>
@@ -1347,6 +1371,10 @@
       <translation>MP4 视频 (*.mp4)</translation>
     </message>
     <message>
+      <source>Mail address:</source>
+      <translation>邮件地址：</translation>
+    </message>
+    <message>
       <source>Manual mode</source>
       <translation>手动模式</translation>
     </message>
@@ -1393,6 +1421,30 @@
     <message>
       <source>Misc 6</source>
       <translation>其他 6</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter GB %1 connected — other windows can call it at 127000000%2</source>
+      <translation>已接上 %1 号 Mobile Adapter GB — 其他窗口可拨打 127000000%2 呼叫它</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter GB (experimental)</source>
+      <translation>Mobile Adapter GB（实验性）</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter GB plugged in automatically for Mobile Trainer</source>
+      <translation>已为 Mobile Trainer 自动接上 Mobile Adapter GB</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter GB support uses libmobile by the REON Team (LGPLv3 or later).</source>
+      <translation>Mobile Adapter GB 功能使用了 REON Team 的 libmobile（LGPLv3 或更高版本）。</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter Settings</source>
+      <translation>Mobile Adapter 设置</translation>
+    </message>
+    <message>
+      <source>Mobile Adapter Settings…</source>
+      <translation>Mobile Adapter 设置…</translation>
     </message>
     <message>
       <source>Modern — Accurate</source>
@@ -1481,6 +1533,14 @@
     <message>
       <source>No Joy-Cons connected. They will appear here after Bluetooth pairing.</source>
       <translation>没有连接 Joy-Con。完成蓝牙配对后会显示在此处。</translation>
+    </message>
+    <message>
+      <source>No LAN IPv4 address found on this computer.</source>
+      <translation>没有找到本机的局域网 IPv4 地址。</translation>
+    </message>
+    <message>
+      <source>No adapter is plugged into this window. Turn on Connect → Mobile Adapter GB (experimental) first.</source>
+      <translation>这个窗口还没有接上适配器。请先打开“连接”→“Mobile Adapter GB（实验性）”。</translation>
     </message>
     <message>
       <source>No camera is available. Select another camera or an image in Preferences → Camera.</source>
@@ -1591,6 +1651,10 @@ A lower sample rate and dropped audio are different issues. Underflows during st
 丢弃的立体声采样帧：%4
 
 较低的采样率与音频丢帧是不同问题。启动或暂停时出现欠载属正常现象；游戏中持续欠载可能与调度或 CPU 负载有关。</translation>
+    </message>
+    <message>
+      <source>P2P port:</source>
+      <translation>P2P 端口：</translation>
     </message>
     <message>
       <source>P: priority · Y/X: flip · bank/palette · !: line limit exceeded</source>
@@ -1785,6 +1849,10 @@ Save Screenshot: %4</source>
       <translation>寄存器与调用栈</translation>
     </message>
     <message>
+      <source>Relay server:</source>
+      <translation>中继服务器：</translation>
+    </message>
+    <message>
       <source>Reload ROM</source>
       <translation>重新载入 ROM</translation>
     </message>
@@ -1873,10 +1941,10 @@ Save Screenshot: %4</source>
       <translation>SameBoy Qt</translation>
     </message>
     <message>
-      <source>SameBoy Qt 0.1.0
+      <source>SameBoy Qt 0.2.0
 Qt Widgets frontend for SameBoy.
 SameBoy © 2015–2026 Lior Halphon (Expat license).</source>
-      <translation>SameBoy Qt 0.1.0
+      <translation>SameBoy Qt 0.2.0
 基于 Qt Widgets 的 SameBoy 前端。
 SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     </message>
@@ -2165,6 +2233,22 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
       <translation>硬件高通滤波器会移除直流偏移并衰减低音。“移除直流偏移”则保留波形。</translation>
     </message>
     <message>
+      <source>The license texts and third-party notices are in the licenses folder of this package.</source>
+      <translation>许可证全文和第三方声明位于本软件包的 licenses 文件夹中。</translation>
+    </message>
+    <message>
+      <source>The login ID must be up to 32 ASCII letters, digits or symbols.</source>
+      <translation>登录 ID 最多 32 个 ASCII 字母、数字或符号。</translation>
+    </message>
+    <message>
+      <source>The mail address must look like name@domain, up to 30 ASCII characters.</source>
+      <translation>邮件地址须为 name@domain 格式，最多 30 个 ASCII 字符。</translation>
+    </message>
+    <message>
+      <source>The mail domain can be at most 15 characters (for example xxxx.dion.ne.jp).</source>
+      <translation>邮件域名最多 15 个字符（例如 xxxx.dion.ne.jp）。</translation>
+    </message>
+    <message>
       <source>Theme:</source>
       <translation>主题：</translation>
     </message>
@@ -2173,12 +2257,28 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
       <translation>此卡带的存档文件已由此窗口使用。</translation>
     </message>
     <message>
+      <source>This computer on the LAN: %1</source>
+      <translation>本机局域网地址：%1</translation>
+    </message>
+    <message>
       <source>This hardware revision is not implemented by the SameBoy core yet.</source>
       <translation>SameBoy 核心尚未实现此硬件版本。</translation>
     </message>
     <message>
       <source>This state is invalid or uses a different hardware revision. Select the matching model before loading it.</source>
       <translation>此即时存档无效，或使用不同的硬件版本。请先选择匹配机型再读取。</translation>
+    </message>
+    <message>
+      <source>This window is adapter %1. Calls go through the relay server, which assigns its phone number the first time the game connects.</source>
+      <translation>这个窗口是 %1 号适配器。通话经由中继服务器转接，游戏第一次连上中继时由它分配电话号码。</translation>
+    </message>
+    <message>
+      <source>This window is adapter %1. Its phone number, assigned by the relay server, is %2.</source>
+      <translation>这个窗口是 %1 号适配器，中继服务器分配的电话号码是 %2。</translation>
+    </message>
+    <message>
+      <source>This window is adapter %1. Other windows on this computer call it at %2; other computers call this computer's IP address as 12 digits, with their P2P port set to %3.</source>
+      <translation>这个窗口是 %1 号适配器。本机其他窗口拨打 %2 呼叫它；其他电脑把 P2P 端口设成 %3，再拨打本机 IP 地址（写成 12 位数字）。</translation>
     </message>
     <message>
       <source>Tile $%1 (%2:$%3) · Map $%4 · Attributes: %5</source>
@@ -2251,6 +2351,10 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>Use joysticks as faux analog controls</source>
       <translation>使用摇杆模拟模拟量输入</translation>
+    </message>
+    <message>
+      <source>Uses Qt (LGPLv3), FFmpeg (LGPL v2.1 or later) and SDL (zlib license).</source>
+      <translation>使用了 Qt（LGPLv3）、FFmpeg（LGPL v2.1 或更高版本）和 SDL（zlib 许可证）。</translation>
     </message>
     <message>
       <source>VGM register log (*.vgm)</source>
@@ -2339,6 +2443,14 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>Zoom</source>
       <translation>缩放</translation>
+    </message>
+    <message>
+      <source>in the adapter: %1</source>
+      <translation>适配器中：%1</translation>
+    </message>
+    <message>
+      <source>optional, e.g. %1</source>
+      <translation>可选，例如 %1</translation>
     </message>
     <message>
       <source>— FPS</source>
