@@ -13,6 +13,22 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+// Records a solid colour without filters at 1x (the core's RGB32 frames go to the encoder as
+// they are) and returns the decoded centre pixel; red and blue once came out swapped here.
+static QColor recordUnfilteredColour(QGuiApplication&app,const QString&path,QColor colour,double fps,int rate){
+ VideoRecorder recorder;if(!recorder.start(path,{160,144},fps,rate,1,false).isEmpty())return {};
+ for(int i=0;i<30;++i){QElapsedTimer deadline;deadline.start();while(!recorder.canAccept()&&deadline.elapsed()<3000){app.processEvents();QThread::msleep(1);}if(!recorder.canAccept())return {};
+  VideoFramePacket packet;packet.image=QImage(160,144,QImage::Format_RGB32);packet.image.fill(colour);packet.previous=packet.image;packet.sampleRate=rate;packet.frameRate=fps;
+  const qint64 first=qint64(i*rate/fps),last=qint64((i+1)*rate/fps);packet.pcm=QByteArray((last-first)*4,0);
+  if(!recorder.append(std::move(packet)))return {};app.processEvents();
+ }
+ if(!recorder.finish().isEmpty())return {};
+ QMediaPlayer player;QVideoSink sink;player.setVideoSink(&sink);QImage decoded;
+ QObject::connect(&sink,&QVideoSink::videoFrameChanged,&app,[&](const QVideoFrame&frame){if(frame.isValid()&&decoded.isNull()){decoded=frame.toImage();app.quit();}});
+ QObject::connect(&player,&QMediaPlayer::errorOccurred,&app,[&](auto,const QString&){app.quit();});
+ player.setSource(QUrl::fromLocalFile(path));QTimer::singleShot(10000,&app,&QCoreApplication::quit);player.play();app.exec();player.stop();
+ return decoded.isNull()?QColor():decoded.pixelColor(decoded.width()/2,decoded.height()/2);
+}
 int main(int argc,char**argv){
  QGuiApplication app(argc,argv);QTemporaryDir temporary(QDir::currentPath()+"/video-XXXXXX");
  const QString path=argc>1?QString::fromLocal8Bit(argv[1]):temporary.filePath("video.mp4");
@@ -40,6 +56,9 @@ int main(int argc,char**argv){
  const double videoDuration=(lastVideoTime-firstVideoTime)/1000.0;
  const double frameInterval=1000/fps,aacPadding=3*1024*1000.0/48000;
  if(!ended||!decodeError.isEmpty()||decoded.size()!=QSize(320,288)||frames!=count||firstVideoTime<0||lastVideoTime<=firstVideoTime||std::abs(videoDuration-count*frameInterval)>2*frameInterval||player.duration()<videoDuration-frameInterval||player.duration()>videoDuration+aacPadding+frameInterval)return 1;
+ const auto unfiltered=recordUnfilteredColour(app,temporary.filePath("colour.mp4"),QColor(220,40,20),fps,rate);
+ std::printf("Unfiltered 1x: sent rgb(220,40,20), decoded rgb(%d,%d,%d)\n",unfiltered.red(),unfiltered.green(),unfiltered.blue());
+ if(!unfiltered.isValid()||unfiltered.red()<unfiltered.blue()+100)return 1;
  // Failed recordings must preserve an existing destination instead of replacing it.
  const auto protectedPath=temporary.filePath("protected.mp4");QFile sentinel(protectedPath);if(!sentinel.open(QIODevice::WriteOnly)||sentinel.write("original")!=8)return 1;sentinel.close();
  VideoRecorder empty;if(!empty.start(protectedPath,{160,144},fps,rate,1,false).isEmpty())return 1;if(empty.finish().isEmpty())return 1;if(!sentinel.open(QIODevice::ReadOnly)||sentinel.readAll()!="original")return 1;

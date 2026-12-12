@@ -616,3 +616,50 @@ IPv4 addresses only. Empty fields keep the value stored in the adapter. The logi
 The login ID must be up to 32 ASCII letters, digits or symbols.|登录 ID 最多 32 个 ASCII 字母、数字或符号。
 The mail address must look like name@domain, up to 30 ASCII characters.|邮件地址须为 name@domain 格式，最多 30 个 ASCII 字符。
 The mail domain can be at most 15 characters (for example xxxx.dion.ne.jp).|邮件域名最多 15 个字符（例如 xxxx.dion.ne.jp）。
+Play Movie…|播放录像…
+Stop Movie|停止录像
+Play Movie|播放录像
+SameBoy Qt movie (*.sbmovie)|SameBoy Qt 录像 (*.sbmovie)
+This is not a SameBoy Qt movie (version 1).|这不是 SameBoy Qt 录像（版本 1）。
+The movie has no input section.|录像缺少按键数据。
+The movie has no start state.|录像缺少起始存档。
+Invalid movie input on line %1.|录像第 %1 行的按键数据无效。
+The movie's input is incomplete.|录像的按键数据不完整。
+This movie was recorded with a different ROM. Open the ROM it was made for, then play it again.|这份录像是用另一个 ROM 录制的。请先打开录制时用的 ROM，再播放。
+The movie's start state is invalid.|录像的起始存档无效。
+The movie's start state could not be loaded.|无法载入录像的起始存档。
+Disconnect the link cable before playing a movie.|播放录像前请先断开连接线。
+Playing %1 (%2 frames). The battery save is not written until the ROM is opened again.|正在播放 %1（%2 帧）。重新打开 ROM 之前不会写入电池存档。
+Movie stopped|录像已停止
+Movie finished|录像播放完毕
+Movie finished after %1 frames. Live input is back.|录像播放完毕，共 %1 帧，已恢复手动操作。
+Movie: frame %1 of %2|录像：第 %1 / %2 帧
+Cannot read %1|无法读取 %1
+A movie is already being recorded.|已经在录制录像了。
+Disconnect the link cable before recording a movie.|录制录像前请先断开连接线。
+Stop the movie that is playing before recording one.|请先停止正在播放的录像，再开始录制。
+Turn off cheats before recording a movie: a replay would not have them.|录制录像前请先关闭金手指：回放时不会有金手指。
+Set Force CPU Frequency back to automatic before recording a movie.|录制录像前请把“强制 CPU 频率”改回自动。
+The boot ROM did not finish.|开机 ROM 没有正常结束。
+a link cable was connected|连接了连接线
+cheats were turned on|开启了金手指
+the CPU frequency was forced|强制了 CPU 频率
+rewind was used|使用了倒带
+the debugger stopped in the middle of a frame|调试器在一帧中途停下
+it reached one day of frames|已达到一天的帧数上限
+Record Movie…|录制录像…
+Record Movie from Power On…|从开机录制录像…
+Finish Movie Recording|结束录像录制
+Record Movie|录制录像
+Record Movie from Power On|从开机录制录像
+The recorded start state is invalid.|录制的起始存档无效。
+This movie was made with another SameBoy core (%1); this app uses %2. A replay follows the core exactly, so it may go out of sync. Play it anyway?|这份录像用的是另一个 SameBoy 核心（%1），本程序用的是 %2。回放严格依赖核心，可能会不同步。仍然播放吗？
+not recorded|未记录
+Recording movie|正在录制录像
+Recording player 1 to %1. File > Finish Movie Recording saves it.|正在把 1P 的操作录制到 %1。选择“文件 > 结束录像录制”保存。
+The recording could not be taken from the emulator.|无法从模拟器取回录制内容。
+Movie saved|录像已保存
+Saved %1 (%2 frames).|已保存 %1（%2 帧）。
+Movie recording ended because %1. Saved %2 (%3 frames).|录像录制已结束，原因：%1。已保存 %2（%3 帧）。
+Recording movie: %1 frames|正在录制录像：%1 帧
+Cannot write %1|无法写入 %1

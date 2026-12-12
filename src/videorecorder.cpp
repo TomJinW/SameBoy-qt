@@ -41,7 +41,11 @@ struct VideoRecorder::Impl{
   if(filters&&(packet.filter||packet.blending)){
    if(!filter)filter=std::make_unique<OffscreenFilterRenderer>();
    image=filter->render(packet.image,packet.previous,outputSize,packet.filter,packet.blending,&error);
-  }else image=packet.image.scaled(outputSize,Qt::IgnoreAspectRatio,Qt::FastTransformation);
+  }else{
+   // The core's frames are RGB32 (B,G,R,X in memory), which the FFmpeg encoder path reads with red
+   // and blue swapped; hand it RGBA8888 bytes, as the filter renderer produces.
+   image=packet.image.scaled(outputSize,Qt::IgnoreAspectRatio,Qt::FastTransformation).convertToFormat(QImage::Format_RGBA8888);
+  }
   if(image.isNull()){if(error.isEmpty())error=QStringLiteral("Could not render video frame.");return false;}
   QVideoFrame frame(image);frame.setStartTime(qint64(frameCount*1000000.0/fps));frame.setEndTime(qint64((frameCount+1)*1000000.0/fps));videos.push_back(frame);
   // Record on the original emulated timeline, independent of wall-clock turbo/slow motion.

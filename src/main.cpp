@@ -39,7 +39,7 @@ int main(int argc, char *argv[])
 {
     // Handle automation without initializing GUI/platform/audio plugins.
     if(argc>1&&QByteArray(argv[1])=="--rpc"){attachCommandConsole();QCoreApplication client(argc,argv);auto args=client.arguments();args.removeFirst();args.removeFirst();return runAiClient(args);}
-    if(argc>1&&(QByteArray(argv[1])=="--help"||QByteArray(argv[1])=="-h")){attachCommandConsole();std::puts("SameBoy Qt [--debug-server] [ROM]\nSameBoy Qt --rpc [--endpoint NAME] METHOD [JSON_PARAMS]\nSameBoy Qt --rpc --stdin");return 0;}
+    if(argc>1&&(QByteArray(argv[1])=="--help"||QByteArray(argv[1])=="-h")){attachCommandConsole();std::puts("SameBoy Qt [--debug-server] [ROM [--movie MOVIE.sbmovie]]\nSameBoy Qt --rpc [--endpoint NAME] METHOD [JSON_PARAMS]\nSameBoy Qt --rpc --stdin");return 0;}
 #ifdef Q_OS_MACOS
     // Use Cocoa open/save panels in the application; test executables configure their own dialogs.
     QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs,false);
@@ -59,6 +59,11 @@ int main(int argc, char *argv[])
     AppTranslator translator;const auto language=initialSettings.languageChosen?resolvedLanguage(initialSettings.language):QStringLiteral("en");
     if(language=="zh_CN"&&translator.load(":/translations/zh_CN.qm"))app.installTranslator(&translator);
     auto args=app.arguments();const bool debugServerRequested=args.removeAll("--debug-server")>0;
+    QString moviePath;
+    if(const auto at=args.indexOf("--movie");at>0){
+        if(at+1>=args.size()){std::fputs("--movie needs a movie file. Use --help.\n",stderr);return 2;}
+        moviePath=QFileInfo(args[at+1]).absoluteFilePath();args.remove(at,2);
+    }
     if(args.size()>2||(args.size()>1&&args[1].startsWith("--"))){std::fputs("Invalid arguments. Use --help.\n",stderr);return 2;}
     SingleInstance instance;const auto requested=args.size()>1?QFileInfo(args[1]).absoluteFilePath():QString();
     const auto result=instance.start(requested,debugServerRequested);if(result==SingleInstance::Forwarded)return 0;if(result==SingleInstance::Failed){QMessageBox::warning(nullptr,QObject::tr("SameBoy Qt"),instance.error());return 1;}
@@ -90,7 +95,9 @@ int main(int argc, char *argv[])
     app.openFile=[&window](const QString&path){MainWindow::openRequestedRom(path,&window);};
     for(const auto&path:app.pendingFiles)QTimer::singleShot(0,&window,[&window,path]{MainWindow::openRequestedRom(path,&window);});
     app.pendingFiles.clear();
-    if(!requested.isEmpty())QTimer::singleShot(0,&window,[&window,requested]{MainWindow::openRequestedRom(requested,&window);});
+    if(!requested.isEmpty())QTimer::singleShot(0,&window,[&window,requested,moviePath]{
+        auto*game=MainWindow::openRequestedRom(requested,&window);
+        if(game&&!moviePath.isEmpty())game->playMovie(moviePath);});
     // Finder delivers file-open events during startup. Let those select the
     // first window's content before presenting an otherwise empty homepage.
 #ifdef Q_OS_MACOS

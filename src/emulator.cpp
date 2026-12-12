@@ -7,6 +7,7 @@
 #include "locallink.h"
 #include "camerainput.h"
 #include "debuggerbridge.h"
+#include "stateio.h"
 #include <Core/gb.h>
 #include <QFile>
 #include <QFileInfo>
@@ -20,6 +21,7 @@
 #include <thread>
 #include <utility>
 #include <cstring>
+#include <cstdio>
 
 namespace {
 QString readBatteryFile(QFile&file,QByteArray&bytes){
@@ -218,8 +220,53 @@ QString Emulator::swapCartridge(const QByteArray &rom, const QString &savePath,c
         return QString();
     });
 }
+namespace {
+// A state does not carry the joypad's last keys or its stability flag, so after a load they
+// still reflect the core's history, and the next key change may start a bounce on one core
+// and not another. Movies start from this same joypad (all released, nothing bouncing) on
+// every core; tools/movie/sbmovie.c does the same.
+void settleMovieJoypad(GB_gameboy_t*g){
+    GB_set_emulate_joypad_bouncing(g,false);
+    for(unsigned player=0;player<4;++player){GB_set_use_faux_analog_inputs(g,player,false);GB_set_key_mask_for_player(g,static_cast<GB_key_mask_t>(0),player);}
+    GB_set_emulate_joypad_bouncing(g,true);
+}
+bool cheatsActive(GB_gameboy_t*g){size_t count=0;GB_get_cheats(g,&count);return GB_cheats_enabled(g)&&count;}
+}
+QString Emulator::startMovieRecording(bool powerOn){
+    return execute([this,powerOn](GB_gameboy_t*g){
+        if(recording_)return QObject::tr("A movie is already being recorded.");
+        if(link_)return QObject::tr("Disconnect the link cable before recording a movie.");
+        if(moviePlaying_.load())return QObject::tr("Stop the movie that is playing before recording one.");
+        if(cheatsActive(g))return QObject::tr("Turn off cheats before recording a movie: a replay would not have them.");
+        if(settings_.cpuFrequency)return QObject::tr("Set Force CPU Frequency back to automatic before recording a movie.");
+        if(powerOn){
+            // States do not carry the boot ROM, so a movie starts once the cartridge runs.
+            GB_reset(g);timeJumped(g);
+            for(unsigned long step=0;!sameboy_boot_rom_finished(g);++step){
+                if(step>100000000ul||GB_debugger_is_stopped(g))return QObject::tr("The boot ROM did not finish.");
+                sameboy_debug_run(g,settings_.cpuFrequency);
+            }
+        }
+        QByteArray state(GB_get_save_state_size(g),'\0');GB_save_state_to_buffer(g,reinterpret_cast<uint8_t*>(state.data()));
+        // Continue from the state as loaded, as a replay will: a core just reset holds details
+        // a state does not carry, and the two would drift apart.
+        if(loadStatePreservingOnFailure(g,state))return QObject::tr("The movie's start state could not be loaded.");
+        settleMovieJoypad(g);
+        recording_=MovieRecording{std::move(state),{},{}};
+        movieRecordedFrames_=0;movieRecordingStopped_=false;movieRecording_=true;
+        return QString();
+    });
+}
+std::optional<Emulator::MovieRecording> Emulator::takeMovieRecording(){
+    std::optional<MovieRecording> taken;
+    execute([this,&taken](GB_gameboy_t*){taken.swap(recording_);recording_.reset();movieRecording_=false;movieRecordingStopped_=false;return QString();});
+    return taken;
+}
+void Emulator::startMovie(QByteArray state,std::vector<uint8_t> keys,QByteArray boot,bool pauseAtEnd){
+    QMutexLocker lock(&mutex_);stopMovie_.store(false);pendingMovie_=Movie{std::move(state),std::move(keys),std::move(boot),pauseAtEnd};
+}
 QString Emulator::flushBattery(){return execute([this](GB_gameboy_t*g){
-    const auto size=GB_save_battery_size(g);if(!size)return QString();
+    const auto size=GB_save_battery_size(g);if(!size||movieBatteryLocked_.load())return QString();
     if(batteryReadFailed_)return QString("The original battery could not be read; automatic saving is disabled.");
     QByteArray bytes(size,0);
     if(GB_save_battery_to_buffer(g,reinterpret_cast<uint8_t*>(bytes.data()),bytes.size()))
@@ -318,7 +365,7 @@ void Emulator::run()
     }
     auto persist = [&] {
         const int size = GB_save_battery_size(gb);
-        if (!size) return true;
+        if (!size || movieBatteryLocked_.load()) return true; // a movie's cartridge RAM is not the player's save
         if(batteryReadFailed_){QMutexLocker lock(&mutex_);error_="Battery was not saved because the original save could not be read: "+savePath_;return false;}
         QByteArray bytes(size, '\0');
         const auto error=GB_save_battery_to_buffer(gb, reinterpret_cast<uint8_t *>(bytes.data()), bytes.size())?QString("Could not serialize the battery."):writeBatteryFile(savePath_,bytes);
@@ -369,6 +416,7 @@ void Emulator::run()
         if(persist())batteryPending=false;else batteryRetry=now+std::chrono::seconds(5);
         batteryPendingSince=now;
     };
+    auto stopRecording=[&](const QString&reason){if(!movieRecording_.load())return;if(recording_)recording_->stopReason=reason;movieRecording_=false;movieRecordingStopped_=true;};
     auto measureStart=next;uint64_t emulatedNanoseconds=0;
     unsigned frameNumber = 0;
     bool printerConnected=false;int cameraMode=-1;
@@ -390,6 +438,39 @@ void Emulator::run()
             std::optional<AppSettings> pending;
             { QMutexLocker lock(&mutex_); pending.swap(pendingSettings_); }
             if (pending) { settings_ = *pending; applySettings(); }
+        }
+        if(stopMovie_.exchange(false)&&moviePlaying_.load()){moviePlaying_=false;movieKeys_.clear();}
+        {
+            std::optional<Movie> movie;
+            { QMutexLocker lock(&mutex_); movie.swap(pendingMovie_); }
+            if (movie) {
+                GB_model_t model;QString error;
+                if(connection)error=QObject::tr("Disconnect the link cable before playing a movie.");
+                else if(GB_get_state_model_from_buffer(reinterpret_cast<const uint8_t*>(movie->state.constData()),movie->state.size(),&model))
+                    error=QObject::tr("The movie's start state is invalid.");
+                else{
+                    if(model!=GB_get_model(gb)){
+                        GB_switch_model_and_reset(gb,model);
+                        if(!movie->boot.isEmpty())GB_load_boot_rom_from_buffer(gb,reinterpret_cast<const uint8_t*>(movie->boot.constData()),movie->boot.size());
+                        applySettings();
+                    }
+                    // The battery stays untouched from here on, before the state replaces cartridge RAM.
+                    movieBatteryLocked_=true;
+                    if(loadStatePreservingOnFailure(gb,movie->state))error=QObject::tr("The movie's start state could not be loaded.");
+                    else settleMovieJoypad(gb);
+                }
+                if(error.isEmpty()){
+                    if(frameStep_)finishFrameStep(gb,"Frame step interrupted by a movie");
+                    movieKeys_=std::move(movie->keys);movieLength_=qint64(movieKeys_.size());movieFrame_=0;moviePlaying_=!movieKeys_.empty();moviePauseAtEnd_=movie->pauseAtEnd;
+                    GB_rewind_reset(gb);timeJumped(gb);out.samples.clear();if(audioOutput_)audioOutput_->clear();
+                }else{QMutexLocker lock(&mutex_);error_=error;}
+            }
+        }
+        if(connection&&moviePlaying_.load()){moviePlaying_=false;movieKeys_.clear();}
+        if(movieRecording_.load()){
+            if(connection)stopRecording(QObject::tr("a link cable was connected"));
+            else if(cheatsActive(gb))stopRecording(QObject::tr("cheats were turned on"));
+            else if(settings_.cpuFrequency)stopRecording(QObject::tr("the CPU frequency was forced"));
         }
         // Runs while paused or stopped in the debugger too: memory-viewer edits mark the battery dirty.
         batteryTick(Clock::now());
@@ -467,6 +548,13 @@ void Emulator::run()
         input.keys[0]|=keys_.load();input.actions[0]|=actions_.load();
         const auto leased=input.lease.active();for(unsigned p=0;p<4;++p)input.keys[p]|=leased[p];
         if(frameStep_){input={};input.keys=frameStep_->lease?frameStep_->lease->active():frameStep_->keys;}
+        const bool movieFrame=moviePlaying_.load();
+        if(movieFrame){
+            // Only the movie drives the joypad; turbo and slow motion still pace it, rewind and autofire do not.
+            const auto speed=input.speed;auto actionsHeld=input.actions;
+            input={};input.speed=speed;for(unsigned p=0;p<4;++p)input.actions[p]=actionsHeld[p]&0x74;
+            input.keys[0]=movieKeys_[size_t(movieFrame_.load())];
+        }
         uint8_t actions=0;for(auto value:input.actions)actions|=value;if(connection)actions&=7;
         if(connection){
             double requested=std::max(1.f,input.speed);
@@ -483,19 +571,21 @@ void Emulator::run()
         recordingFrameRate_.store(GB_get_usual_frame_rate(gb)/slowClock);
         const bool motion=GB_has_accelerometer(gb);hasMotion_.store(motion);
         if(motion)GB_set_accelerometer_values(gb,input.motionX,input.motionY);
+        uint8_t recordedKeys=0;
         for(unsigned p=0;p<4;++p){
             auto keys=input.keys[p];
             if(frameNumber&2){if(input.actions[p]&1)keys|=GB_KEY_A_MASK;if(input.actions[p]&2)keys|=GB_KEY_B_MASK;}
             const bool stickDirections=!(p==0&&motion);
-            const bool analog=stickDirections&&input.analog[p];
+            const bool analog=stickDirections&&input.analog[p]&&!movieRecording_.load();
             if(stickDirections&&!analog){if(input.x[p]>.45)keys|=1;if(input.x[p]<-.45)keys|=2;if(input.y[p]<-.45)keys|=4;if(input.y[p]>.45)keys|=8;}
             GB_set_use_faux_analog_inputs(gb,p,analog);
             GB_set_key_mask_for_player(gb,static_cast<GB_key_mask_t>(keys),p);
+            if(p==0)recordedKeys=keys;
             if(analog)GB_set_faux_analog_inputs(gb,p,input.x[p],input.y[p]);
         }
         ++frameNumber;
         const bool rewind = (actions & 8) && settings_.rewindSeconds > 0;
-        if (rewind) { GB_rewind_pop(gb); GB_rewind_pop(gb); }
+        if (rewind) { stopRecording(QObject::tr("rewind was used")); GB_rewind_pop(gb); GB_rewind_pop(gb); }
         uint64_t ticks = 0;
         if(connection){
             coreGuard.unlock();const bool ready=connection->runFrame(linkSide_);coreGuard=connection->lock();
@@ -504,7 +594,7 @@ void Emulator::run()
         }else{out.frameReady=false;while(!out.frameReady&&!isInterruptionRequested()){const auto cycles=sameboy_debug_run(gb,settings_.cpuFrequency);ticks+=cycles;
             if(!cycles&&GB_debugger_is_stopped(gb))break;}}
         debugStopped_=settings_.developerMode&&GB_debugger_is_stopped(gb);
-        if(debugStopped_&&!out.frameReady){finishFrameStep(gb,"Frame step interrupted by debugger");out.samples.clear();if(audioOutput_)audioOutput_->clear();{QMutexLocker lock(&mutex_);audio_.clear();}if(coreGuard.owns_lock())coreGuard.unlock();next=Clock::now();std::this_thread::sleep_for(std::chrono::milliseconds(2));continue;}
+        if(debugStopped_&&!out.frameReady){stopRecording(QObject::tr("the debugger stopped in the middle of a frame"));finishFrameStep(gb,"Frame step interrupted by debugger");out.samples.clear();if(audioOutput_)audioOutput_->clear();{QMutexLocker lock(&mutex_);audio_.clear();}if(coreGuard.owns_lock())coreGuard.unlock();next=Clock::now();std::this_thread::sleep_for(std::chrono::milliseconds(2));continue;}
         const auto duration = uint64_t(ticks * 1000000000.0 / (2.0 * GB_get_unmultiplied_clock_rate(gb)));
         emulatedNanoseconds+=duration;
         if (rewind) {
@@ -532,6 +622,14 @@ void Emulator::run()
         if(connection)connection->consumeFrameLocked(linkSide_);
         out.samples.resize(0); // Retain allocated PCM capacity between frames.
         if(frameStep_){++frameStep_->completed;if(--frameStep_->remaining==0)finishFrameStep(gb);}
+        if(movieRecording_.load()&&recording_){
+            recording_->keys.push_back(recordedKeys);movieRecordedFrames_=qint64(recording_->keys.size());
+            if(recording_->keys.size()>=size_t(60)*60*60*24)stopRecording(QObject::tr("it reached one day of frames"));
+        }
+        if(movieFrame&&moviePlaying_.load()){
+            const auto played=movieFrame_.load()+1;movieFrame_=played;
+            if(played>=qint64(movieKeys_.size())){moviePlaying_=false;movieKeys_.clear();movieKeys_.shrink_to_fit();if(moviePauseAtEnd_){QMutexLocker lock(&mutex_);paused_=true;}}
+        }
         const auto now = Clock::now();
         if(now-measureStart>=std::chrono::milliseconds(250)){
             speed_.store(double(emulatedNanoseconds)/std::chrono::duration_cast<std::chrono::nanoseconds>(now-measureStart).count());

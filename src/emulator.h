@@ -13,6 +13,7 @@
 #include <functional>
 #include <future>
 #include <deque>
+#include <vector>
 class RequestSession;
 class AudioBuffer;
 class LocalLink;
@@ -85,6 +86,28 @@ public:
     double emulationSpeed() const{return speed_.load();}
     // Frames the core has produced, whether or not the GUI drew each of them.
     quint64 emulatedFrames() const{return emulatedFrames_.load();}
+    // Input movie (docs/movies.md): switches to the state's model if needed (loading
+    // `boot` for it), loads the state, then gives player 1 one joypad mask per frame and
+    // ignores live input. From then on this core never writes the battery file, so a
+    // movie cannot overwrite the cartridge's save.
+    // pauseAtEnd pauses emulation right after the last movie frame (tests compare that state).
+    void startMovie(QByteArray state,std::vector<uint8_t> keys,QByteArray boot,bool pauseAtEnd=false);
+    void stopMovie(){stopMovie_.store(true);}
+    // Frames played so far, or -1 when no movie has started; movieLength() is its length.
+    qint64 movieFrame()const{return movieFrame_.load();}
+    qint64 movieLength()const{return movieLength_.load();}
+    bool moviePlaying()const{return moviePlaying_.load();}
+    // Movie recording: a state now (with powerOn: after a reset has run its boot ROM), then
+    // player 1's joypad mask for every frame. takeMovieRecording() ends it and hands it over.
+    // The core ends it by itself when a replay could not repeat what follows (rewind, a link,
+    // cheats, a forced CPU frequency, the debugger stopping mid-frame); movieRecordingStopped()
+    // then turns true and stopReason says why. Reset, states and ROM changes are the window's.
+    struct MovieRecording{QByteArray state;std::vector<uint8_t> keys;QString stopReason;};
+    QString startMovieRecording(bool powerOn);
+    std::optional<MovieRecording> takeMovieRecording();
+    bool movieRecording()const{return movieRecording_.load();}
+    bool movieRecordingStopped()const{return movieRecordingStopped_.load();}
+    qint64 movieRecordedFrames()const{return movieRecordedFrames_.load();}
 protected:
     void run() override;
 private:
@@ -114,6 +137,15 @@ private:
     quint64 stepControlEpoch_=0;
     QString debugRomPath_,debugSymbolPath_;
     QByteArray registerSymbols_,romSymbols_;
+    struct Movie{QByteArray state;std::vector<uint8_t> keys;QByteArray boot;bool pauseAtEnd=false;};
+    bool moviePauseAtEnd_=false; // emulation thread only
+    std::optional<Movie> pendingMovie_;
+    std::vector<uint8_t> movieKeys_;
+    std::atomic<bool> stopMovie_{false},moviePlaying_{false},movieBatteryLocked_{false};
+    std::atomic<qint64> movieFrame_{-1},movieLength_{0};
+    std::optional<MovieRecording> recording_; // emulation thread only
+    std::atomic<bool> movieRecording_{false},movieRecordingStopped_{false};
+    std::atomic<qint64> movieRecordedFrames_{0};
     EmulatorInput input_;
     std::atomic<bool> hasMotion_{false},captureAudio_{true};
     std::atomic<float> rumble_{0};

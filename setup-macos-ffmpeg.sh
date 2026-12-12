@@ -10,8 +10,8 @@ if [ "$(uname -s)" != Darwin ]; then
 fi
 QT_MACOS_ROOT="${QT_MACOS_ROOT:-$(brew --prefix qt)}"
 qt_version="$("$QT_MACOS_ROOT/bin/qtpaths" --qt-version)"
-if [ "$qt_version" != 6.12.0 ]; then
-    echo "This checksum-pinned helper requires Qt 6.12.0; found $qt_version." >&2
+if [ "$qt_version" != 6.12.1 ]; then
+    echo "This checksum-pinned helper requires Qt 6.12.1; found $qt_version." >&2
     exit 1
 fi
 ffmpeg_version=9.0.2
@@ -47,17 +47,17 @@ fi
 root="$PWD/.tools/qt-multimedia-ffmpeg"
 mkdir -p "$root"
 if [ ! -f "$root/source.tar.xz" ]; then
-    curl -fL --retry 2 "https://download.qt.io/official_releases/qt/6.12/6.12.0/submodules/qtmultimedia-everywhere-src-6.12.0.tar.xz" -o "$root/source.tar.xz"
+    curl -fL --retry 2 "https://download.qt.io/official_releases/qt/6.12/6.12.1/submodules/qtmultimedia-everywhere-src-6.12.1.tar.xz" -o "$root/source.tar.xz"
 fi
-printf '%s  %s\n' 3143f53b64257ba2a0685c940f5dce476c75871ff86b516de45cfd54ea93a62d "$root/source.tar.xz" | shasum -a 256 -c -
-if [ ! -d "$root/qtmultimedia-everywhere-src-6.12.0" ]; then
+printf '%s  %s\n' 5a125bc2bede8c6512296e0f3204a9922741fd144fcae7d4a66b3c007bb125e3 "$root/source.tar.xz" | shasum -a 256 -c -
+if [ ! -d "$root/qtmultimedia-everywhere-src-6.12.1" ]; then
     tar -xf "$root/source.tar.xz" -C "$root"
 fi
 # A build tree configured against another FFmpeg (e.g. Homebrew's GPL build) must not be reused.
 if [ "$(cat "$root/build/.ffmpeg-root" 2>/dev/null || true)" != "$ffmpeg_root/install" ]; then
     rm -rf "$root/build" "$root/install"
 fi
-cmake -S "$root/qtmultimedia-everywhere-src-6.12.0" -B "$root/build" -G Ninja \
+cmake -S "$root/qtmultimedia-everywhere-src-6.12.1" -B "$root/build" -G Ninja \
     -DCMAKE_PREFIX_PATH="$QT_MACOS_ROOT" -DCMAKE_INSTALL_PREFIX="$root/install" \
     -DCMAKE_BUILD_TYPE=Release -DQT_FEATURE_ffmpeg=ON -DFFMPEG_DIR="$ffmpeg_root/install" \
     -DQT_BUILD_TESTS=OFF -DQT_BUILD_EXAMPLES=OFF \

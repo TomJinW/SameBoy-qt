@@ -40,3 +40,4 @@ void sameboy_debug_load_symbols(GB_gameboy_t *gb,const char *bytes,size_t size){
 }
 
 unsigned sameboy_cpu_speed_factor(GB_gameboy_t *gb){return gb->cgb_double_speed?2:1;}
+bool sameboy_boot_rom_finished(GB_gameboy_t *gb){return gb->boot_rom_finished;}

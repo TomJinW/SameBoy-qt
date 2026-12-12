@@ -725,6 +725,7 @@ void MainWindow::closeEvent(QCloseEvent*event){
 
 void MainWindow::stop(bool keepTools)
 {
+    finishMovieRecording(); // before the core and its recording go away
     setRomModified(false);discardRomOnClose_=false;
     closing_=true;
     ++generation_;aiInput_.keys.fill(0);aiInput_.deadlines.fill({});aiAdvancing_=false;consoleSequence_=0;consoleCpuSequence_=0;consoleSidePending_=false;
@@ -767,7 +768,7 @@ void MainWindow::poll()
         (printerWindow_&&printerWindow_->isVisible())||(cheatsDialog_&&cheatsDialog_->isVisible())||(cheatSearchDialog_&&cheatSearchDialog_->isVisible());
     const bool hidePointer=isFullScreen()&&emulator_&&!gbsMode_&&!pause_->isChecked()&&!tools&&!(settings_.allowMouse&&emulator_->hasMotion());
     if(hidePointer!=(screen_->cursor().shape()==Qt::BlankCursor)){if(hidePointer)screen_->setCursor(Qt::BlankCursor);else screen_->unsetCursor();}
-    updateInput();pollConsole();pollVideoRecording();
+    updateInput();pollConsole();pollVideoRecording();pollMovie();
     cameraSource_->poll(emulator_&&emulator_->hasCameraCartridge()&&!pause_->isChecked());
     if (!emulator_) {fpsLabel_->setText(tr("— FPS"));displayedFrames_=0;fpsClock_.restart();return;}
     pollPrinterOutput();

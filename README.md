@@ -74,6 +74,7 @@ Clone with `git clone --recurse-submodules`. Requirements, options, tests and tr
 - [Building from source](docs/BUILDING.md) — requirements and build steps for Windows x64, macOS and Linux (including cross-compiling and AppImage packaging).
 - [Development notes](docs/DEVELOPMENT.md) — project structure, validation status and the icon tooling.
 - [Debug interface for AI tools](docs/ai-debugging.txt) — JSON-RPC protocol, command line and Python examples.
+- [Input movies](docs/movies.md) — play replays (File > Play Movie…) and write them with scripts.
 - [Third-party licensing review](docs/third-party-review.txt)
 
 ## Acknowledgements

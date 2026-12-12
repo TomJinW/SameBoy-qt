@@ -2,6 +2,7 @@
 #include <Core/gb.h>
 extern "C" {
 unsigned sameboy_cpu_speed_factor(GB_gameboy_t*);
+bool sameboy_boot_rom_finished(GB_gameboy_t*);
 void sameboy_debug_attach(GB_gameboy_t*);
 void sameboy_force_cpu_speed(GB_gameboy_t*,int);
 unsigned sameboy_debug_run(GB_gameboy_t*,int mode=0);

@@ -8,6 +8,7 @@
 *.sav
 *.s[0-9]
 *.s10
+*.sbmovie
 *.cheats.txt
 *.cheats.json
 *.gbcart/

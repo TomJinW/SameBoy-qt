@@ -41,6 +41,7 @@
 #include <QInputDialog>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QCoreApplication>
 #include <QSaveFile>
 #include <QSettings>
 #include <QStandardPaths>
@@ -107,6 +108,12 @@ void MainWindow::buildMenus()
     saveRomAction_=add(file, tr("Save ROM Modifications"), "Ctrl+Alt+Shift+S", [this] { saveRom(false); }, true);
     saveRomAsAction_=add(file, tr("Save ROM Modifications As…"), "Ctrl+Alt+Shift+E", [this] { saveRom(true); }, true);
     auto *reload = add(file, tr("Reload ROM"), "Ctrl+Shift+R", [this] { if (!romPath_.isEmpty()) openRom(romPath_); }, true);
+    file->addSeparator();
+    add(file, tr("Play Movie…"), {}, [this] { playMovie(); }, true);
+    stopMovieAction_ = add(file, tr("Stop Movie"), {}, [this] { stopMovie(); }, true);
+    recordMovieAction_ = add(file, tr("Record Movie…"), {}, [this] { recordMovie(false); }, true);
+    recordMoviePowerOnAction_ = add(file, tr("Record Movie from Power On…"), {}, [this] { recordMovie(true); }, true);
+    finishRecordingAction_ = add(file, tr("Finish Movie Recording"), {}, [this] { finishMovieRecording(); }, true);
     file->addSeparator();
 #ifdef Q_OS_MACOS
     preferencesAction_=add(file,tr("Settings…"),{},[this]{showPreferences();});
@@ -306,8 +313,166 @@ void MainWindow::closeCartridge()
     stop(); romPath_.clear(); romSource_.clear(); storageBase_.clear();refreshToolWindows(); pause_->setChecked(false);
     gbsMode_=false;views_->setCurrentWidget(screen_);screen_->setFrame({}); setWindowTitle("SameBoy Qt[*]"); statusBar()->showMessage(tr("Ready")); refreshMenus();
 }
+namespace {
+struct MovieFile { QByteArray state; std::vector<uint8_t> keys; QString sha256, core; };
+// docs/movies.md: "SameBoyQtMovie 1", "key value" header lines, "input", then "<count> <hex keys>" runs.
+QString parseMovie(const QByteArray &bytes, MovieFile &movie)
+{
+    const auto lines = bytes.split('\n');
+    if (lines.isEmpty() || lines.first().trimmed() != "SameBoyQtMovie 1") return QObject::tr("This is not a SameBoy Qt movie (version 1).");
+    qsizetype index = 1; qint64 declared = -1;
+    for (; index < lines.size(); ++index) {
+        const auto line = lines[index].trimmed();
+        if (line == "input") break;
+        const auto space = line.indexOf(' ');
+        if (space < 0) continue;
+        const auto key = line.left(space), value = line.mid(space + 1);
+        if (key == "rom-sha256") movie.sha256 = QString::fromLatin1(value).toLower();
+        else if (key == "core") movie.core = QString::fromLatin1(value);
+        else if (key == "frames") declared = value.toLongLong();
+        else if (key == "state") movie.state = QByteArray::fromBase64(value, QByteArray::AbortOnBase64DecodingErrors);
+    }
+    if (index >= lines.size()) return QObject::tr("The movie has no input section.");
+    if (movie.state.isEmpty()) return QObject::tr("The movie has no start state.");
+    constexpr qint64 maximumFrames = 60ll * 60 * 60 * 24; // one day of frames
+    for (++index; index < lines.size(); ++index) {
+        const auto line = lines[index].trimmed();
+        if (line.isEmpty()) continue;
+        const auto parts = line.split(' ');
+        bool countOk = false, keysOk = false;
+        const auto count = parts.size() == 2 ? parts[0].toLongLong(&countOk) : 0;
+        const auto keys = parts.size() == 2 ? parts[1].toUInt(&keysOk, 16) : 0;
+        if (!countOk || !keysOk || count < 1 || keys > 0xff || qint64(movie.keys.size()) + count > maximumFrames)
+            return QObject::tr("Invalid movie input on line %1.").arg(index + 1);
+        movie.keys.insert(movie.keys.end(), size_t(count), uint8_t(keys));
+    }
+    if (declared >= 0 && declared != qint64(movie.keys.size())) return QObject::tr("The movie's input is incomplete.");
+    return {};
+}
+QString movieModelName(GB_model_t model)
+{
+    switch (model) {
+    case GB_MODEL_DMG_B: return "dmg";
+    case GB_MODEL_MGB: return "mgb";
+    case GB_MODEL_SGB: return "sgb";
+    case GB_MODEL_SGB2: return "sgb2";
+    case GB_MODEL_CGB_E: return "cgb";
+    case GB_MODEL_AGB_A: return "agb";
+    default: return QString("0x%1").arg(unsigned(model), 3, 16, QChar('0'));
+    }
+}
+// The same text format tools/movie/sbmovie.py writes (docs/movies.md).
+QString writeMovieFile(const QString &path, const QByteArray &romHash, const Emulator::MovieRecording &movie)
+{
+    GB_model_t model{};
+    if (GB_get_state_model_from_buffer(reinterpret_cast<const uint8_t *>(movie.state.constData()), movie.state.size(), &model))
+        return QObject::tr("The recorded start state is invalid.");
+    QByteArray text = "SameBoyQtMovie 1\nsameboy-qt " + QCoreApplication::applicationVersion().toUtf8()
+        + "\ncore " SAMEBOY_CORE_COMMIT "\nrom-sha256 " + romHash.toHex() + "\nmodel " + movieModelName(model).toUtf8()
+        + "\nframes " + QByteArray::number(qint64(movie.keys.size())) + "\nstate " + movie.state.toBase64() + "\ninput\n";
+    for (size_t index = 0; index < movie.keys.size();) {
+        auto end = index;
+        while (end < movie.keys.size() && movie.keys[end] == movie.keys[index]) ++end;
+        text += QByteArray::number(qint64(end - index)) + ' ' + QByteArray::number(movie.keys[index], 16).rightJustified(2, '0') + '\n';
+        index = end;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(text) != text.size() || !file.commit()) return QObject::tr("Cannot write %1").arg(path);
+    return {};
+}
+}
+void MainWindow::playMovie(const QString &chosen)
+{
+    if (!emulator_ || gbsMode_ || closing_) return;
+    finishMovieRecording();
+    const bool paused = pause_->isChecked(); pause_->setChecked(true);
+    const auto path = !chosen.isEmpty() ? chosen : QFileDialog::getOpenFileName(this, tr("Play Movie"), QFileInfo(romSource_).absolutePath(), tr("SameBoy Qt movie (*.sbmovie)"));
+    if (path.isEmpty()) { pause_->setChecked(paused); return; }
+    QFile file(path); QByteArray bytes; MovieFile movie;
+    QString error = readBoundedFile(file, bytes, 256 * 1024 * 1024) ? parseMovie(bytes, movie) : tr("Cannot read %1").arg(path);
+    GB_model_t model{};
+    if (error.isEmpty() && movie.sha256 != QString::fromLatin1(romHash_.toHex()))
+        error = tr("This movie was recorded with a different ROM. Open the ROM it was made for, then play it again.");
+    if (error.isEmpty() && GB_get_state_model_from_buffer(reinterpret_cast<const uint8_t *>(movie.state.constData()), movie.state.size(), &model))
+        error = tr("The movie's start state is invalid.");
+    if (error.isEmpty() && movie.core != QStringLiteral(SAMEBOY_CORE_COMMIT)
+        && QMessageBox::question(this, tr("Play Movie"), tr("This movie was made with another SameBoy core (%1); this app uses %2. "
+               "A replay follows the core exactly, so it may go out of sync. Play it anyway?")
+               .arg(movie.core.isEmpty() ? tr("not recorded") : movie.core.left(12), QStringLiteral(SAMEBOY_CORE_COMMIT).left(12))) != QMessageBox::Yes) {
+        pause_->setChecked(paused); return;
+    }
+    QByteArray boot;
+    if (error.isEmpty()) {
+        const auto name = AppSettings::bootNameForModel(model);
+        QFile bootFile(settings_.bootFolder.isEmpty() ? ":/bootroms/" + name : QDir(settings_.bootFolder).filePath(name));
+        if (!readBoundedFile(bootFile, boot, 2304, 256)) error = tr("Cannot read boot ROM:\n%1").arg(bootFile.fileName());
+    }
+    if (!error.isEmpty()) { QMessageBox::warning(this, tr("Play Movie"), error); pause_->setChecked(paused); return; }
+    clearInput(); if (audioBuffer_) audioBuffer_->clear();
+    const auto frames = qint64(movie.keys.size());
+    emulator_->startMovie(std::move(movie.state), std::move(movie.keys), std::move(boot));
+    movieShownFrame_ = -1; movieWasPlaying_ = true;
+    statusBar()->showMessage(tr("Playing %1 (%2 frames). The battery save is not written until the ROM is opened again.").arg(QFileInfo(path).fileName()).arg(frames), 10000);
+    pause_->setChecked(false); refreshMenus();
+}
+void MainWindow::recordMovie(bool powerOn)
+{
+    if (!emulator_ || gbsMode_ || closing_ || !movieRecordPath_.isEmpty()) return;
+    const bool paused = pause_->isChecked(); pause_->setChecked(true);
+    auto path = QFileDialog::getSaveFileName(this, powerOn ? tr("Record Movie from Power On") : tr("Record Movie"),
+        QFileInfo(romSource_).absoluteDir().filePath(QFileInfo(romSource_).completeBaseName() + ".sbmovie"), tr("SameBoy Qt movie (*.sbmovie)"));
+    if (path.isEmpty()) { pause_->setChecked(paused); return; }
+    if (!path.endsWith(".sbmovie", Qt::CaseInsensitive)) path += ".sbmovie";
+    clearInput(); if (audioBuffer_) audioBuffer_->clear();
+    const auto error = emulator_->startMovieRecording(powerOn);
+    if (!error.isEmpty()) { QMessageBox::warning(this, tr("Record Movie"), error); pause_->setChecked(paused); return; }
+    if (powerOn) applyDebugOptions();
+    movieRecordPath_ = path; recordShownFrame_ = -1;
+    screen_->showMessage(tr("Recording movie"));
+    statusBar()->showMessage(tr("Recording player 1 to %1. File > Finish Movie Recording saves it.").arg(QFileInfo(path).fileName()), 10000);
+    pause_->setChecked(powerOn ? false : paused); refreshMenus();
+}
+void MainWindow::finishMovieRecording()
+{
+    if (movieRecordPath_.isEmpty() || !emulator_) return;
+    const auto path = std::exchange(movieRecordPath_, {});
+    const auto movie = emulator_->takeMovieRecording();
+    const auto error = movie ? writeMovieFile(path, romHash_, *movie) : tr("The recording could not be taken from the emulator.");
+    if (!error.isEmpty()) { QMessageBox::warning(this, tr("Record Movie"), error); return; }
+    screen_->showMessage(tr("Movie saved"));
+    const auto frames = qint64(movie->keys.size());
+    statusBar()->showMessage(movie->stopReason.isEmpty() ? tr("Saved %1 (%2 frames).").arg(QFileInfo(path).fileName()).arg(frames)
+        : tr("Movie recording ended because %1. Saved %2 (%3 frames).").arg(movie->stopReason, QFileInfo(path).fileName()).arg(frames), 15000);
+}
+void MainWindow::stopMovie()
+{
+    if (emulator_ && emulator_->moviePlaying()) { emulator_->stopMovie(); screen_->showMessage(tr("Movie stopped")); }
+}
+void MainWindow::pollMovie()
+{
+    if (stopMovieAction_) stopMovieAction_->setEnabled(emulator_ && emulator_->moviePlaying());
+    const bool canRecord = emulator_ && !gbsMode_ && movieRecordPath_.isEmpty();
+    if (recordMovieAction_) { recordMovieAction_->setEnabled(canRecord); recordMoviePowerOnAction_->setEnabled(canRecord); }
+    if (finishRecordingAction_) finishRecordingAction_->setEnabled(emulator_ && !movieRecordPath_.isEmpty());
+    if (emulator_ && !movieRecordPath_.isEmpty()) {
+        if (emulator_->movieRecordingStopped()) finishMovieRecording();
+        else if (const auto frames = emulator_->movieRecordedFrames(); frames / 60 != recordShownFrame_ / 60) {
+            statusBar()->showMessage(tr("Recording movie: %1 frames").arg(frames), 2000); recordShownFrame_ = frames;
+        }
+    }
+    if (!emulator_ || !movieWasPlaying_) return;
+    const auto frame = emulator_->movieFrame(), length = emulator_->movieLength();
+    if (!emulator_->moviePlaying() && frame >= 0 && frame != movieShownFrame_ && frame == length) {
+        movieWasPlaying_ = false; screen_->showMessage(tr("Movie finished"));
+        statusBar()->showMessage(tr("Movie finished after %1 frames. Live input is back.").arg(length), 15000);
+    } else if (emulator_->moviePlaying() && frame / 60 != movieShownFrame_ / 60) {
+        statusBar()->showMessage(tr("Movie: frame %1 of %2").arg(frame).arg(length), 2000);
+    } else if (!emulator_->moviePlaying() && frame >= 0 && frame < length) movieWasPlaying_ = false;
+    movieShownFrame_ = frame;
+}
 void MainWindow::resetGame(bool quick)
 {
+    stopMovie();finishMovieRecording();
     if(gbsMode_){if(emulator_)emulator_->selectGbsTrack(gbsTrack_);applyDebugOptions();return;}
     clearInput(); if(audioBuffer_)audioBuffer_->clear();
     coreCommand([quick](GB_gameboy_t *gb) { if (quick) GB_quick_reset(gb); else GB_reset(gb); Emulator::timeJumped(gb); return QString(); });
@@ -338,6 +503,7 @@ void MainWindow::saveState(int slot, bool load)
 }
 void MainWindow::loadStateFile(const QString&source)
 {
+    stopMovie();finishMovieRecording();
     const bool paused = pause_->isChecked(); pause_->setChecked(true);
     bool loaded=false;
     coreCommand([source,&loaded](GB_gameboy_t *gb) {
@@ -387,6 +553,7 @@ bool MainWindow::saveRom(bool choosePath)
 void MainWindow::hotSwap()
 {
     if (!emulator_||closing_) return;
+    stopMovie();finishMovieRecording();
     const bool paused = pause_->isChecked(); pause_->setChecked(true);
     const auto path = QFileDialog::getOpenFileName(this,tr("Hot Swap Cartridge"),{},tr("Game Boy ROM (*.gb *.gbc)"));
     if(!path.isEmpty()&&focusStorageOwner(path)){pause_->setChecked(paused);return;}

@@ -14,9 +14,10 @@ GB_model_t AppSettings::model(int family) const
     default: return static_cast<GB_model_t>(family == 2 ? sgbModel : family ? cgbModel : dmgModel);
     }
 }
-QString AppSettings::bootName(int family) const
+QString AppSettings::bootName(int family) const { return bootNameForModel(model(family)); }
+QString AppSettings::bootNameForModel(GB_model_t model)
 {
-    switch (model(family)) {
+    switch (model) {
     case GB_MODEL_MGB: return "mgb_boot.bin";
     case GB_MODEL_CGB_0: return "cgb0_boot.bin";
     case GB_MODEL_AGB_A: case GB_MODEL_GBP_A: return "agb_boot.bin";

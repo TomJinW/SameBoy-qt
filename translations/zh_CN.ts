@@ -155,6 +155,10 @@
       <translation>A / ×（下）</translation>
     </message>
     <message>
+      <source>A movie is already being recorded.</source>
+      <translation>已经在录制录像了。</translation>
+    </message>
+    <message>
       <source>AIFF audio (*.aiff *.aif)</source>
       <translation>AIFF 音频 (*.aiff *.aif)</translation>
     </message>
@@ -455,6 +459,10 @@
       <translation>无法打开即时存档：%1</translation>
     </message>
     <message>
+      <source>Cannot read %1</source>
+      <translation>无法读取 %1</translation>
+    </message>
+    <message>
       <source>Cannot read SameBoy cheat database.</source>
       <translation>无法读取 SameBoy 金手指文件。</translation>
     </message>
@@ -489,6 +497,10 @@
     <message>
       <source>Cannot save cheats: %1</source>
       <translation>无法保存金手指：%1</translation>
+    </message>
+    <message>
+      <source>Cannot write %1</source>
+      <translation>无法写入 %1</translation>
     </message>
     <message>
       <source>Cap turbo speed</source>
@@ -871,6 +883,14 @@
       <translation>LCD 关闭时的颜色</translation>
     </message>
     <message>
+      <source>Disconnect the link cable before playing a movie.</source>
+      <translation>播放录像前请先断开连接线。</translation>
+    </message>
+    <message>
+      <source>Disconnect the link cable before recording a movie.</source>
+      <translation>录制录像前请先断开连接线。</translation>
+    </message>
+    <message>
       <source>Disconnected camera</source>
       <translation>已断开的相机</translation>
     </message>
@@ -989,6 +1009,10 @@
     <message>
       <source>Fast forwarding…</source>
       <translation>快进中…</translation>
+    </message>
+    <message>
+      <source>Finish Movie Recording</source>
+      <translation>结束录像录制</translation>
     </message>
     <message>
       <source>Flat CRT display</source>
@@ -1233,6 +1257,10 @@
     <message>
       <source>Invalid memory address.</source>
       <translation>内存地址无效。</translation>
+    </message>
+    <message>
+      <source>Invalid movie input on line %1.</source>
+      <translation>录像第 %1 行的按键数据无效。</translation>
     </message>
     <message>
       <source>Invalid search expression.</source>
@@ -1491,6 +1519,30 @@
       <translation>体感灵敏度：</translation>
     </message>
     <message>
+      <source>Movie finished</source>
+      <translation>录像播放完毕</translation>
+    </message>
+    <message>
+      <source>Movie finished after %1 frames. Live input is back.</source>
+      <translation>录像播放完毕，共 %1 帧，已恢复手动操作。</translation>
+    </message>
+    <message>
+      <source>Movie recording ended because %1. Saved %2 (%3 frames).</source>
+      <translation>录像录制已结束，原因：%1。已保存 %2（%3 帧）。</translation>
+    </message>
+    <message>
+      <source>Movie saved</source>
+      <translation>录像已保存</translation>
+    </message>
+    <message>
+      <source>Movie stopped</source>
+      <translation>录像已停止</translation>
+    </message>
+    <message>
+      <source>Movie: frame %1 of %2</source>
+      <translation>录像：第 %1 / %2 帧</translation>
+    </message>
+    <message>
       <source>Mute / unmute</source>
       <translation>静音 / 取消静音</translation>
     </message>
@@ -1721,8 +1773,20 @@ Save Screenshot: %4</source>
       <translation>播放</translation>
     </message>
     <message>
+      <source>Play Movie</source>
+      <translation>播放录像</translation>
+    </message>
+    <message>
+      <source>Play Movie…</source>
+      <translation>播放录像…</translation>
+    </message>
+    <message>
       <source>Player %1</source>
       <translation>玩家 %1</translation>
+    </message>
+    <message>
+      <source>Playing %1 (%2 frames). The battery save is not written until the ROM is opened again.</source>
+      <translation>正在播放 %1（%2 帧）。重新打开 ROM 之前不会写入电池存档。</translation>
     </message>
     <message>
       <source>Prefer joysticks over motion sensors</source>
@@ -1837,6 +1901,34 @@ Save Screenshot: %4</source>
       <translation>实时时钟：</translation>
     </message>
     <message>
+      <source>Record Movie</source>
+      <translation>录制录像</translation>
+    </message>
+    <message>
+      <source>Record Movie from Power On</source>
+      <translation>从开机录制录像</translation>
+    </message>
+    <message>
+      <source>Record Movie from Power On…</source>
+      <translation>从开机录制录像…</translation>
+    </message>
+    <message>
+      <source>Record Movie…</source>
+      <translation>录制录像…</translation>
+    </message>
+    <message>
+      <source>Recording movie</source>
+      <translation>正在录制录像</translation>
+    </message>
+    <message>
+      <source>Recording movie: %1 frames</source>
+      <translation>正在录制录像：%1 帧</translation>
+    </message>
+    <message>
+      <source>Recording player 1 to %1. File &gt; Finish Movie Recording saves it.</source>
+      <translation>正在把 1P 的操作录制到 %1。选择“文件 &gt; 结束录像录制”保存。</translation>
+    </message>
+    <message>
       <source>Reduce contrast</source>
       <translation>降低对比度</translation>
     </message>
@@ -1949,6 +2041,10 @@ SameBoy © 2015–2026 Lior Halphon (Expat license).</source>
 SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     </message>
     <message>
+      <source>SameBoy Qt movie (*.sbmovie)</source>
+      <translation>SameBoy Qt 录像 (*.sbmovie)</translation>
+    </message>
+    <message>
       <source>SameBoy core commit:</source>
       <translation>SameBoy 核心 commit：</translation>
     </message>
@@ -1999,6 +2095,10 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>Saved %1</source>
       <translation>已保存 %1</translation>
+    </message>
+    <message>
+      <source>Saved %1 (%2 frames).</source>
+      <translation>已保存 %1（%2 帧）。</translation>
     </message>
     <message>
       <source>Save…</source>
@@ -2059,6 +2159,10 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>Separate Joy-Cons</source>
       <translation>分离 Joy-Con</translation>
+    </message>
+    <message>
+      <source>Set Force CPU Frequency back to automatic before recording a movie.</source>
+      <translation>录制录像前请把“强制 CPU 频率”改回自动。</translation>
     </message>
     <message>
       <source>Settings</source>
@@ -2185,8 +2289,16 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
       <translation>停止录音</translation>
     </message>
     <message>
+      <source>Stop Movie</source>
+      <translation>停止录像</translation>
+    </message>
+    <message>
       <source>Stop Video Recording</source>
       <translation>停止录屏</translation>
+    </message>
+    <message>
+      <source>Stop the movie that is playing before recording one.</source>
+      <translation>请先停止正在播放的录像，再开始录制。</translation>
     </message>
     <message>
       <source>Super Game Boy model:</source>
@@ -2215,6 +2327,10 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>The battery save failed. Retry, cancel to keep this cartridge open, or discard the unsaved progress.</source>
       <translation>电池存档保存失败。请选择重试、取消以保留当前卡带，或放弃未保存的进度。</translation>
+    </message>
+    <message>
+      <source>The boot ROM did not finish.</source>
+      <translation>开机 ROM 没有正常结束。</translation>
     </message>
     <message>
       <source>The camera starts only when a Game Boy Camera game requests a picture. Pausing or closing the game stops capture. Images are cropped to the center and converted to grayscale; the emulated camera handles exposure and dithering. If access fails, the game receives a blank image instead of waiting indefinitely.</source>
@@ -2249,6 +2365,34 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
       <translation>邮件域名最多 15 个字符（例如 xxxx.dion.ne.jp）。</translation>
     </message>
     <message>
+      <source>The movie has no input section.</source>
+      <translation>录像缺少按键数据。</translation>
+    </message>
+    <message>
+      <source>The movie has no start state.</source>
+      <translation>录像缺少起始存档。</translation>
+    </message>
+    <message>
+      <source>The movie's input is incomplete.</source>
+      <translation>录像的按键数据不完整。</translation>
+    </message>
+    <message>
+      <source>The movie's start state could not be loaded.</source>
+      <translation>无法载入录像的起始存档。</translation>
+    </message>
+    <message>
+      <source>The movie's start state is invalid.</source>
+      <translation>录像的起始存档无效。</translation>
+    </message>
+    <message>
+      <source>The recorded start state is invalid.</source>
+      <translation>录制的起始存档无效。</translation>
+    </message>
+    <message>
+      <source>The recording could not be taken from the emulator.</source>
+      <translation>无法从模拟器取回录制内容。</translation>
+    </message>
+    <message>
       <source>Theme:</source>
       <translation>主题：</translation>
     </message>
@@ -2263,6 +2407,18 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>This hardware revision is not implemented by the SameBoy core yet.</source>
       <translation>SameBoy 核心尚未实现此硬件版本。</translation>
+    </message>
+    <message>
+      <source>This is not a SameBoy Qt movie (version 1).</source>
+      <translation>这不是 SameBoy Qt 录像（版本 1）。</translation>
+    </message>
+    <message>
+      <source>This movie was made with another SameBoy core (%1); this app uses %2. A replay follows the core exactly, so it may go out of sync. Play it anyway?</source>
+      <translation>这份录像用的是另一个 SameBoy 核心（%1），本程序用的是 %2。回放严格依赖核心，可能会不同步。仍然播放吗？</translation>
+    </message>
+    <message>
+      <source>This movie was recorded with a different ROM. Open the ROM it was made for, then play it again.</source>
+      <translation>这份录像是用另一个 ROM 录制的。请先打开录制时用的 ROM，再播放。</translation>
     </message>
     <message>
       <source>This state is invalid or uses a different hardware revision. Select the matching model before loading it.</source>
@@ -2315,6 +2471,10 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
     <message>
       <source>Turbo speed:</source>
       <translation>加速速度：</translation>
+    </message>
+    <message>
+      <source>Turn off cheats before recording a movie: a replay would not have them.</source>
+      <translation>录制录像前请先关闭金手指：回放时不会有金手指。</translation>
     </message>
     <message>
       <source>Unassigned</source>
@@ -2445,12 +2605,40 @@ SameBoy © 2015–2026 Lior Halphon（Expat 许可证）。</translation>
       <translation>缩放</translation>
     </message>
     <message>
+      <source>a link cable was connected</source>
+      <translation>连接了连接线</translation>
+    </message>
+    <message>
+      <source>cheats were turned on</source>
+      <translation>开启了金手指</translation>
+    </message>
+    <message>
       <source>in the adapter: %1</source>
       <translation>适配器中：%1</translation>
     </message>
     <message>
+      <source>it reached one day of frames</source>
+      <translation>已达到一天的帧数上限</translation>
+    </message>
+    <message>
+      <source>not recorded</source>
+      <translation>未记录</translation>
+    </message>
+    <message>
       <source>optional, e.g. %1</source>
       <translation>可选，例如 %1</translation>
+    </message>
+    <message>
+      <source>rewind was used</source>
+      <translation>使用了倒带</translation>
+    </message>
+    <message>
+      <source>the CPU frequency was forced</source>
+      <translation>强制了 CPU 频率</translation>
+    </message>
+    <message>
+      <source>the debugger stopped in the middle of a frame</source>
+      <translation>调试器在一帧中途停下</translation>
     </message>
     <message>
       <source>— FPS</source>

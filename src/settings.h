@@ -70,6 +70,7 @@ struct AppSettings {
     // family: the ROM's automatic choice (romModelFamily), 0 = DMG, 1 = CGB, 2 = SGB.
     GB_model_t model(int family) const;
     QString bootName(int family) const;
+    static QString bootNameForModel(GB_model_t model);
     static AppSettings load();
     QString save() const;
 };

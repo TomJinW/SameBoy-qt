@@ -211,7 +211,7 @@ Custom video/audio frame input requires Qt's FFmpeg multimedia plugin; codec sup
 alone in a native backend such as AVFoundation is insufficient. Install a Qt build
 with that plugin and use `QT_MEDIA_BACKEND=ffmpeg` if selecting the backend explicitly.
 The video smoke test is skipped when the plugin or codecs are unavailable.
-For Homebrew Qt 6.12.0 on macOS, run `./setup-macos-ffmpeg.sh` once. It builds a checksum-pinned
+For Homebrew Qt 6.12.1 on macOS, run `./setup-macos-ffmpeg.sh` once. It builds a checksum-pinned
 FFmpeg 9.0.2 from source as LGPL-only shared libraries (`--disable-gpl --disable-nonfree`, no x264/x265;
 H.264/HEVC/AAC encoding uses Apple VideoToolbox/AudioToolbox), then a local Qt Multimedia against it.
 Homebrew's FFmpeg is GPL and is deliberately not used. `./build-macos-arm64.sh` automatically uses the result

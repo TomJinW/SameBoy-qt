@@ -49,6 +49,9 @@ public:
     void refreshMenus();
     void refreshDuringNativeMove(){poll();}
     QString currentRomPath()const{return romPath_;}
+    // File > Play Movie… (or --movie): an input movie (docs/movies.md) for the open ROM.
+    // An empty path asks for the file.
+    void playMovie(const QString &path = {});
     void shutdownForRestart(){stop();hide();}
     // releaseLink: the caller disconnects the link afterwards anyway, so free the partner now
     // instead of leaving it stalled behind this paused window while saves are flushed.
@@ -90,6 +93,12 @@ private:
     void resetGame(bool quick);
     void changeModel(int hardware, bool pocket = false);
     void hotSwap();
+    void stopMovie();
+    void pollMovie();
+    // File > Record Movie…: player 1's input from now (or from power-on) into a .sbmovie.
+    void recordMovie(bool powerOn);
+    // Saves the movie being recorded, if any; called before anything a replay could not repeat.
+    void finishMovieRecording();
     bool saveRom(bool choosePath);
     void setRomModified(bool modified);
     void showCheats();
@@ -185,6 +194,9 @@ private:
     QAction *record_ = nullptr,*videoRecordAction_=nullptr;
     std::unique_ptr<VideoRecorder>videoRecorder_;bool videoFinishing_=false;
     QAction *printerAction_=nullptr;
+    QAction *stopMovieAction_=nullptr,*recordMovieAction_=nullptr,*recordMoviePowerOnAction_=nullptr,*finishRecordingAction_=nullptr;
+    QString movieRecordPath_;qint64 recordShownFrame_=-1;
+    qint64 movieShownFrame_=-1;bool movieWasPlaying_=false;
     QAction *mobileAction_=nullptr;
     int mobileSlot_=0; // adapter number of this window while plugged in, 0 otherwise
     // Plugs the Mobile Adapter GB in or out according to its menu item.
