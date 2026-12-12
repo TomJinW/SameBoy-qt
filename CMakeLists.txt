@@ -156,6 +156,13 @@ if(BUILD_TESTING)
     target_compile_definitions(movie-smoke PRIVATE BOOT_ROM_DIR="${CMAKE_CURRENT_SOURCE_DIR}/resources/bootroms")
     add_test(NAME movie-smoke COMMAND movie-smoke)
     set_tests_properties(movie-smoke PROPERTIES TIMEOUT 60)
+    # The scripting library (tools/movie) against synthetic ROMs, when Python 3 is available.
+    find_program(SAMEBOY_PYTHON3 NAMES python3 python)
+    if(SAMEBOY_PYTHON3 AND TARGET sameboy-movie)
+        add_test(NAME movie-tool-smoke COMMAND "${SAMEBOY_PYTHON3}" "${PROJECT_SOURCE_DIR}/tests/movie_tool_smoke.py")
+        set_tests_properties(movie-tool-smoke PROPERTIES TIMEOUT 120
+            ENVIRONMENT "SAMEBOY_MOVIE_LIB=$<TARGET_FILE:sameboy-movie>")
+    endif()
     add_executable(settings-smoke tests/settings_smoke.cpp src/settings.cpp src/settingsdialog.cpp src/screenwidget.cpp)
     target_link_libraries(settings-smoke PRIVATE sameboy-core Qt6::Widgets)
     add_test(NAME settings-smoke COMMAND settings-smoke)

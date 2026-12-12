@@ -27,6 +27,9 @@ sameboy-qt.app/Contents/MacOS/sameboy-qt pokegreen.gb --movie pokegreen.sbmovie
   return to normal saving.
 - A movie made with another SameBoy core (see `core` below), or with none
   recorded, asks before it plays: it may go out of sync.
+- While a movie plays or records, a cartridge clock (MBC3, HuC3, TPP1) counts
+  emulated time instead of following the computer's clock, so clock games
+  replay the same; Preferences > Real Time Clock applies again afterwards.
 
 ## Recording a movie
 
@@ -68,8 +71,51 @@ core.write("game.sbmovie")
 
 Restoring a checkpoint also drops the input recorded after it, so a script can
 search (for a wait that avoids an encounter, say) and keep only what worked.
-Replay the finished movie in a fresh core (`read_movie`) to check it, as
+Replay the finished movie in a fresh core (`sbmovie.replay`) to check it, as
 `pokegreen_select_bug.py` does.
+
+`Core(rom, state=…)` starts from a SameBoy state instead, such as one SameBoy Qt
+saved (`game.s1`); the state's model is used. `Core(rom, battery=…)` powers on
+with a `.sav`. A movie from such a core starts at that point.
+
+## Debugging from scripts
+
+The same library is a windowless debugger, for testing translations, patches and
+glitches without opening the app. Everything below works on any core:
+
+```python
+core = Core("game.gb", state="game.s1")
+core.regs()                          # af bc de hl sp pc, a..l, rom_bank, wram_bank, sram_bank
+core.watch("exec", 0x5776, bank=5, stop=True)       # a breakpoint in ROM bank 5
+core.run(600)                        # returns early at the breakpoint (core.stopped)
+core.hits()                          # each hit: frame, address, bank, value, pc, registers, stack
+core.watch("read+write", 0xa000, 0xbfff, bank=0)    # cartridge RAM bank 0 accesses
+core.until_pc(0x0150)                # run until an address executes (None if it never does)
+core.trace_enable(); core.run(1); core.trace(64)    # the last executed bank:address pairs
+core.profile(60)                     # busiest 16-byte ROM blocks over 60 frames
+core.call(0x3a4c, a=5, hl=0xc000)    # call a routine; registers come back when it returns
+core.call(0x0008, a=0x0f, hl=0x733f) # a far call through a game's own FarCall routine
+core.poke(0xd109, 0x10)              # write memory (MBC registers included)
+core.set_regs(pc=0x150)
+core.connect_printer(); core.printout("paper.png")
+core.save_battery("game.sav"); core.screenshot("now.png"); core.stuck()
+link = Link(Core("red.gb", battery="red.sav"), Core("blue.gb", battery="blue.sav"))
+link.set_keys("a"); link.run(60)     # two consoles on a link cable, in lockstep
+```
+
+- Watches never change the game. A stop watch ends the frame right after the
+  instruction (or access) that hit; the next `frame()` with the same keys
+  finishes it, and the movie stays valid.
+- Writes, register changes, calls, a link, a state loaded after input, and
+  changing keys in the middle of a frame do change the game: the core is then
+  *altered* and `write()` refuses to make a movie of it, since its inputs alone
+  could not replay it. Use a separate core (or a checkpoint) for experiments.
+- An execute hit's `pc` is the instruction; for reads and writes it is the CPU's
+  PC during the access. At most 65536 hits queue between `hits()` calls
+  (`watch_count()` keeps counting).
+- Game-specific helpers (a game's FarCall, its RAM layout, its menus) belong in
+  the scripts of that game's project, on top of this library: point
+  `SAMEBOY_MOVIE_LIB` at the built library.
 
 ### Example: Pocket Monsters Green, select glitch
 

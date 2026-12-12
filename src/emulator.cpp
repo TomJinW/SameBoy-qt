@@ -239,6 +239,8 @@ QString Emulator::startMovieRecording(bool powerOn){
         if(moviePlaying_.load())return QObject::tr("Stop the movie that is playing before recording one.");
         if(cheatsActive(g))return QObject::tr("Turn off cheats before recording a movie: a replay would not have them.");
         if(settings_.cpuFrequency)return QObject::tr("Set Force CPU Frequency back to automatic before recording a movie.");
+        // A clock synced to the host would differ on replay: movies count emulated time.
+        GB_set_rtc_mode(g,GB_RTC_MODE_ACCURATE);
         if(powerOn){
             // States do not carry the boot ROM, so a movie starts once the cartridge runs.
             GB_reset(g);timeJumped(g);
@@ -332,7 +334,7 @@ void Emulator::run()
     auto applySettings = [&] {
         sameboy_debug_enable(gb,settings_.developerMode);
         GB_set_rumble_mode(gb,static_cast<GB_rumble_mode_t>(settings_.rumbleMode));
-        GB_set_rtc_mode(gb, static_cast<GB_rtc_mode_t>(settings_.rtc));
+        GB_set_rtc_mode(gb, moviePlaying_.load()||movieRecording_.load()?GB_RTC_MODE_ACCURATE:static_cast<GB_rtc_mode_t>(settings_.rtc));
         if (rewindLength != settings_.rewindSeconds) {
             GB_set_rewind_length(gb, settings_.rewindSeconds); rewindLength = settings_.rewindSeconds;
         }
@@ -456,6 +458,7 @@ void Emulator::run()
                     }
                     // The battery stays untouched from here on, before the state replaces cartridge RAM.
                     movieBatteryLocked_=true;
+                    GB_set_rtc_mode(gb,GB_RTC_MODE_ACCURATE); // before the load, which keeps its clock
                     if(loadStatePreservingOnFailure(gb,movie->state))error=QObject::tr("The movie's start state could not be loaded.");
                     else settleMovieJoypad(gb);
                 }
@@ -467,6 +470,7 @@ void Emulator::run()
             }
         }
         if(connection&&moviePlaying_.load()){moviePlaying_=false;movieKeys_.clear();}
+        GB_set_rtc_mode(gb,moviePlaying_.load()||movieRecording_.load()?GB_RTC_MODE_ACCURATE:static_cast<GB_rtc_mode_t>(settings_.rtc));
         if(movieRecording_.load()){
             if(connection)stopRecording(QObject::tr("a link cable was connected"));
             else if(cheatsActive(gb))stopRecording(QObject::tr("cheats were turned on"));
